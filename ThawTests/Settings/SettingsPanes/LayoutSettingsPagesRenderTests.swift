@@ -132,6 +132,9 @@ struct LayoutSettingsPagesRenderTests {
         let page = page(ThawForm { ControlCenterReplacementsSection(settings: layout) }, appState: appState)
         let off = await page.texts(once: "Replace Control Center items")
         #expect(!off.contains { $0 == "AirDrop" })
+        for name in ["Wi-Fi", "Bluetooth", "Sound"] {
+            #expect(off.contains(name), "\(name) can be replaced while the other items are off")
+        }
 
         layout.controlCenterReplacements.isOn = true
         await page.settle { page.elements().count { OffscreenAccessibility.role(of: $0) == .checkBox } > ControlCenterReplacements.listed.count }

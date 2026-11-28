@@ -10,8 +10,7 @@ import SwiftUI
 /// The per-display spacing-apply flow: the decision of whether to prompt, the
 /// commit paths, and the alert's buttons and message.
 ///
-/// A slider drag writes nothing, since applying relaunches every app with a
-/// menu bar item; the draft waits in draftSpacing until requestSpacingApply.
+/// A slider drag only changes the draft in draftSpacing until requestSpacingApply.
 ///
 /// Every commit path rolls the offset back if the profile write throws, or
 /// the next profile reapply would silently revert it.
@@ -163,7 +162,7 @@ extension DisplaySettingsPane {
     /// the profile choice alone.
     func spacingConfirmationMessage(for pending: PendingSpacingApply) -> String {
         let relaunchWarning = pending.isActiveDisplay
-            ? String(localized: "This relaunches every app with a menu bar item, so unsaved work in those apps may be lost.")
+            ? String(localized: "This asks menu bar apps to quit and reopens the ones that quit. Open apps keep their previous spacing.")
             : nil
         let profileChoice = pending.activeProfileID.map { _ in
             String(

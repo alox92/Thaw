@@ -24,6 +24,10 @@ the items under New and Fixed.
 
 ## [Unreleased]
 
+### Fixed
+
+- Applying menu bar spacing leaves macOS services and apps that decline to quit running. Wi-Fi, Bluetooth and Sound replacements can be turned on individually without enabling other replacements.
+
 ## [3.0.0-alpha.16] - 2026-11-27
 
 **macOS 27 only · Build 128**

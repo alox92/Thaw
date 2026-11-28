@@ -122,4 +122,17 @@ struct SpacingReapplyTests {
     func skipsRelaunch(valuesMatch: Bool, forceRelaunch: Bool, skips: Bool) {
         #expect(MenuBarItemSpacingManager.shouldSkipRelaunch(valuesMatch: valuesMatch, forceRelaunch: forceRelaunch) == skips)
     }
+
+    @Test("A spacing apply only restarts app bundles that macOS does not own", arguments: [
+        ("/Applications/Example.app", "/Applications/Example.app/Contents/MacOS/Example", true),
+        ("/System/Library/CoreServices/ControlCenter.app", "/System/Library/CoreServices/ControlCenter.app/Contents/MacOS/ControlCenter", false),
+        ("/Applications/Example.app", "/System/Library/CoreServices/MenuBarAgent", false),
+        ("/Applications/Example.app/Contents/XPCServices/Helper.xpc", "/Applications/Example.app/Contents/XPCServices/Helper.xpc/Contents/MacOS/Helper", false),
+    ])
+    func restartableBundle(bundle: String, executable: String, expected: Bool) {
+        #expect(SpacingRelaunchPolicy.canRelaunch(
+            executableURL: URL(fileURLWithPath: executable),
+            bundleURL: URL(fileURLWithPath: bundle)
+        ) == expected)
+    }
 }
