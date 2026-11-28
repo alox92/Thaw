@@ -113,16 +113,14 @@ final class ThawBarColorManager {
         }
         .store(in: &cancellables)
 
-        // Showing the panel refreshes immediately (so the first color read is
-        // not stale) and starts the periodic timer; hiding stops the timer
-        // and drops the capture.
+        // The show path already requests the first sample using the panel's
+        // placed frame. Visibility only owns the timer and the cached strip.
         thawBarPanel.publisher(for: \.isVisible)
             .removeDuplicates()
             .receive(on: DispatchQueue.main)
-            .sink { [weak self] isVisible in
-                guard let self else { return }
-                if isVisible {
-                    refreshWhilePresented(animated: false)
+            .sink { [weak self, weak thawBarPanel] _ in
+                guard let self, let thawBarPanel else { return }
+                if thawBarPanel.isVisible {
                     startPeriodicRefresh()
                 } else {
                     stopPeriodicRefresh()
@@ -167,7 +165,7 @@ final class ThawBarColorManager {
 
     /// Starts the 5-second periodic refresh timer for color updates.
     private func startPeriodicRefresh() {
-        stopPeriodicRefresh()
+        guard periodicRefreshCancellable == nil else { return }
         periodicRefreshCancellable = Timer.publish(every: 5, tolerance: 1, on: .main, in: .default)
             .autoconnect()
             .sink { [weak self] _ in
