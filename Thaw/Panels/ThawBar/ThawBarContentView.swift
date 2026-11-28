@@ -91,8 +91,8 @@ struct ThawBarContentView: View {
         displaySettings.configuration(for: screen.displayID).gridColumns
     }
 
-    private var itemSpacing: CGFloat {
-        itemSizing.itemSpacing(offset: displaySettings.configuration(for: screen.displayID).itemSpacingOffset)
+    private var itemSpacingOffset: Double {
+        displaySettings.configuration(for: screen.displayID).itemSpacingOffset
     }
 
     private var horizontalPadding: CGFloat {
@@ -115,21 +115,6 @@ struct ThawBarContentView: View {
         // Preserve native icon height regardless of shape insets; the clip trims overflow.
         let menuBarHeight = screen.getMenuBarHeightEstimate()
         return menuBarHeight > 0 ? menuBarHeight : nil
-    }
-
-    /// Reuse resolved images for grid column widths instead of resolving twice.
-    private func columnWidths(
-        items: [MenuBarItem],
-        using images: [MenuBarItemTag: MenuBarItemDisplayImage]
-    ) -> [CGFloat] {
-        guard let maxHeight = itemMaxHeight, maxHeight > 0 else { return [] }
-        let rows = items.chunks(ofCount: gridColumns)
-        return (0 ..< gridColumns).map { col in
-            rows.compactMap { row in
-                guard let item = row.dropFirst(col).first, let image = images[item.tag] else { return nil }
-                return itemSizing.glyphSize(for: image).width
-            }.max() ?? 0
-        }
     }
 
     /// Cap vertical and grid content to keep the panel within the visible screen.
@@ -388,7 +373,7 @@ struct ThawBarContentView: View {
                 switch layout {
                 case .horizontal:
                     ScrollView(.horizontal) {
-                        HStack(spacing: itemSpacing) {
+                        HStack(spacing: itemSizing.horizontalItemSpacing(offset: itemSpacingOffset, images: images.values)) {
                             ForEach(Array(items.enumerated()), id: \.element.uniqueIdentifier) { index, item in
                                 itemView(for: item, image: images[item.tag], at: index)
                             }
@@ -400,7 +385,7 @@ struct ThawBarContentView: View {
 
                 case .vertical:
                     ScrollView(.vertical) {
-                        VStack(spacing: itemSpacing) {
+                        VStack(spacing: itemSizing.itemSpacing(offset: itemSpacingOffset)) {
                             ForEach(Array(items.enumerated()), id: \.element.uniqueIdentifier) { index, item in
                                 itemView(for: item, image: images[item.tag], at: index)
                             }
@@ -408,23 +393,22 @@ struct ThawBarContentView: View {
                     }
 
                 case .grid:
-                    let columnWidths = self.columnWidths(items: items, using: images)
+                    let columns = gridColumns
+                    let columnWidths = itemSizing.columnWidths(columns: columns, images: items.lazy.map { images[$0.tag] })
+                    let spacing = itemSizing.horizontalItemSpacing(offset: itemSpacingOffset, images: images.values)
                     ScrollView(.vertical) {
                         VStack(spacing: 0) {
-                            let rows = items.chunks(ofCount: gridColumns)
+                            let rows = items.chunks(ofCount: columns)
                             ForEach(Array(rows.enumerated()), id: \.element.first?.uniqueIdentifier) { rowIndex, rowItems in
-                                HStack(spacing: itemSpacing) {
+                                HStack(spacing: spacing) {
                                     ForEach(Array(rowItems.enumerated()), id: \.element.uniqueIdentifier) { colIndex, item in
-                                        if rows.count > 1 {
-                                            itemView(for: item, image: images[item.tag], at: rowIndex * gridColumns + colIndex)
-                                                .frame(width: columnWidths[colIndex], alignment: .center)
-                                        } else {
-                                            itemView(for: item, image: images[item.tag], at: rowIndex * gridColumns + colIndex)
-                                        }
+                                        let width = rows.count > 1 ? columnWidths[colIndex] : nil
+                                        itemView(for: item, image: images[item.tag], at: rowIndex * columns + colIndex)
+                                            .frame(width: width)
                                     }
                                     // Pad partial rows only in multi-row grids to align with the columns above.
-                                    if rows.count > 1, rowItems.count < gridColumns {
-                                        ForEach(rowItems.count ..< gridColumns, id: \.self) { colIndex in
+                                    if rows.count > 1, rowItems.count < columns {
+                                        ForEach(rowItems.count ..< columns, id: \.self) { colIndex in
                                             Color.clear
                                                 .frame(width: columnWidths[colIndex], height: itemRowHeight)
                                         }

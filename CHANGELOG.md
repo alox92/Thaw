@@ -24,6 +24,10 @@ the items under New and Fixed.
 
 ## [Unreleased]
 
+### Fixed
+
+- Icons in the Thaw Bar keep a clear, even gap when menu bar spacing is reduced. The Settings preview uses the same icon sizing and spacing.
+
 ## [3.0.0-alpha.16] - 2026-11-27
 
 **macOS 27 only · Build 128**
