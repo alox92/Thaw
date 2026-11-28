@@ -27,6 +27,7 @@ the items under New and Fixed.
 ### Fixed
 
 - Icons in the Thaw Bar keep a clear, even gap when menu bar spacing is reduced. The Settings preview uses the same icon sizing and spacing.
+- Opening the Thaw Bar no longer requests the same background sample twice.
 
 ## [3.0.0-alpha.16] - 2026-11-27
 
