@@ -10,7 +10,7 @@ import MenuBarModel
 import SwiftUI
 import ThawUI
 
-/// Preview the bound layout with the items the real bar shows, in LayoutBarItemView tiles.
+/// Preview the bound layout using the same glyphs as the real bar.
 /// Center on the bar's colour at real-panel proportions; bound height and scroll overflow instead of widening the page.
 struct ThawBarPreview: View {
     @Environment(AppState.self) private var appState
@@ -57,13 +57,8 @@ struct ThawBarPreview: View {
         return height > 0 ? height : nil
     }
 
-    private var itemSpacing: CGFloat {
-        itemSizing.itemSpacing(offset: itemSpacingOffset)
-    }
-
-    /// Scales the tiles the way the real panel scales its glyphs.
     private var itemSizing: ThawBarItemSize {
-        ThawBarItemSize(fittingHeight: nil, scale: itemScale, displayScale: previewScreen?.backingScaleFactor ?? 2)
+        ThawBarItemSize(fittingHeight: itemMaxHeight, scale: itemScale, displayScale: previewScreen?.backingScaleFactor ?? 2)
     }
 
     /// The real panel's vertical padding: a sliver on notched screens so a
@@ -194,12 +189,12 @@ struct ThawBarPreview: View {
     @ViewBuilder
     private func arrangedItems(
         _ items: [MenuBarItem],
-        images: [MenuBarItemTag: NSImage]
+        images: [MenuBarItemTag: MenuBarItemDisplayImage]
     ) -> some View {
         // Hug items and scroll only on overflow so the bar keeps real-panel sizing rather than stretching to the pane.
         switch layout {
         case .horizontal:
-            let row = HStack(spacing: itemSpacing) {
+            let row = HStack(spacing: itemSizing.horizontalItemSpacing(offset: itemSpacingOffset, images: images.values)) {
                 ForEach(items, id: \.tag) { item in icon(for: images[item.tag]) }
             }
             ViewThatFits(in: .horizontal) {
@@ -207,7 +202,7 @@ struct ThawBarPreview: View {
                 ScrollView(.horizontal, showsIndicators: false) { row }
             }
         case .vertical:
-            let column = VStack(spacing: itemSpacing) {
+            let column = VStack(spacing: itemSizing.itemSpacing(offset: itemSpacingOffset)) {
                 ForEach(items, id: \.tag) { item in icon(for: images[item.tag]) }
             }
             ViewThatFits(in: .vertical) {
@@ -227,30 +222,32 @@ struct ThawBarPreview: View {
     /// panel lays out its grid.
     private func itemGrid(
         _ items: [MenuBarItem],
-        images: [MenuBarItemTag: NSImage]
+        images: [MenuBarItemTag: MenuBarItemDisplayImage]
     ) -> some View {
         let columnCount = max(2, gridColumns)
         let rows = items.chunks(ofCount: columnCount)
-        return Grid(horizontalSpacing: itemSpacing, verticalSpacing: itemSpacing) {
+        let spacing = itemSizing.horizontalItemSpacing(offset: itemSpacingOffset, images: images.values)
+        return Grid(horizontalSpacing: spacing, verticalSpacing: 0) {
             ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
                 GridRow {
-                    ForEach(row, id: \.tag) { item in icon(for: images[item.tag]) }
+                    ForEach(row, id: \.tag) { item in
+                        icon(for: images[item.tag]).frame(height: itemSizing.rowHeight(fitting: contentHeight))
+                    }
                 }
             }
         }
     }
 
     @ViewBuilder
-    private func icon(for image: NSImage?) -> some View {
+    private func icon(for image: MenuBarItemDisplayImage?) -> some View {
         if let image {
-            // Preserve the editor tile's colors and, at 100%, its exact pixels.
-            let size = itemSizing.scaledGlyphSize(image.size)
-            Image(nsImage: image)
-                .renderingMode(.original)
-                .interpolation(.high)
-                .antialiased(true)
-                .resizable()
-                .frame(width: size.width, height: size.height)
+            MenuBarItemGlyph(
+                image: image,
+                fittingHeight: itemSizing.fittingHeight,
+                reinksCaptures: true,
+                trimsCapturePadding: true,
+                drawnSize: itemSizing.glyphSize(for: image)
+            )
         } else {
             MenuBarItemPlaceholderIcon(length: itemSizing.rowHeight(fitting: itemMaxHeight ?? fallbackMenuBarHeight))
         }
@@ -279,10 +276,7 @@ struct ThawBarPreview: View {
         )
     }
 
-    /// Share the editor renderer's captures, app-icon fallback, oversize rule, system-item padding, and tint.
-    private func resolvedImages(for items: [MenuBarItem]) -> [MenuBarItemTag: NSImage] {
-        items.reduce(into: [MenuBarItemTag: NSImage]()) { result, item in
-            result[item.tag] = LayoutBarItemView.renderedTile(for: item, in: shownSection, appState: appState)
-        }
+    private func resolvedImages(for items: [MenuBarItem]) -> [MenuBarItemTag: MenuBarItemDisplayImage] {
+        OverflowFallbackIcon.resolvedImages(for: items, appState: appState, imageCache: appState.imageCache) { _ in shownSection }
     }
 }

@@ -14,8 +14,41 @@ extension ThawBarItemSize {
     static let appIconHeight: CGFloat = 24
 
     @MainActor
-    func itemSpacing(offset: Double) -> CGFloat {
-        max(ThawSpacing.hairline, spacing(ThawSpacing.base + CGFloat(offset).rounded()))
+    func itemSpacing(offset: Double, captureMargins: [CGFloat] = []) -> CGFloat {
+        let requested = ThawSpacing.base + CGFloat(offset).rounded()
+        let margins = captureMargins.sorted()
+        let middle = margins.count / 2
+        let typical = margins.isEmpty ? 0 : (margins[(margins.count - 1) / 2] + margins[middle]) / 2
+        // A wide capture can contain empty space belonging to its own app. Keep the
+        // gap to at most one standard slot's padding unless the setting asks for more.
+        let natural = min(typical, CGFloat(OwnStatusItemSpacing.systemDefault))
+        return max(ThawSpacing.hairline, spacing(max(requested, natural)))
+    }
+
+    /// Both trimmed sides of one typical slot supply one gap between two glyphs.
+    @MainActor
+    func horizontalItemSpacing(offset: Double, images: some Sequence<MenuBarItemDisplayImage>) -> CGFloat {
+        let margins = images.compactMap { image -> CGFloat? in
+            guard case let .capture(capture) = image,
+                  let trimmed = capture.horizontallyTrimmedCGImage,
+                  trimmed.width < capture.cgImage.width
+            else { return nil }
+            let width = image.targetSize(fittingHeight: fittingHeight).width
+            return width * CGFloat(capture.cgImage.width - trimmed.width) / CGFloat(capture.cgImage.width)
+        }
+        return itemSpacing(offset: offset, captureMargins: margins)
+    }
+
+    /// Keep empty columns available before pictures arrive and measure each glyph only once.
+    @MainActor
+    func columnWidths(columns: Int, images: some Sequence<MenuBarItemDisplayImage?>) -> [CGFloat] {
+        var widths = Array(repeating: CGFloat.zero, count: columns)
+        for (index, image) in images.enumerated() {
+            guard let image else { continue }
+            let column = index % columns
+            widths[column] = max(widths[column], glyphSize(for: image).width)
+        }
+        return widths
     }
 
     /// The size the Thaw Bar draws an item's glyph at: fitted to the menu bar's

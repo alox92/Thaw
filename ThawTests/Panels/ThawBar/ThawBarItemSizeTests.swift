@@ -105,4 +105,39 @@ struct ThawBarItemSizeTests {
         #expect(smallSize.itemSpacing(offset: 0) == 5)
         #expect(smallSize.itemSpacing(offset: -7) == 2)
     }
+
+    @Test("Tight menu bar spacing keeps the typical trimmed gap")
+    @MainActor
+    func interItemSpacingWithCaptureMargins() {
+        let fullSize = ThawBarItemSize(fittingHeight: 24)
+        let smallSize = ThawBarItemSize(fittingHeight: 24, scale: 0.6)
+        #expect(fullSize.itemSpacing(offset: -14, captureMargins: [10, 8, 50]) == 10)
+        #expect(fullSize.itemSpacing(offset: -14, captureMargins: [8, 12]) == 10)
+        #expect(fullSize.itemSpacing(offset: -14, captureMargins: [50]) == 16)
+        #expect(fullSize.itemSpacing(offset: 5, captureMargins: [10]) == 13)
+        #expect(smallSize.itemSpacing(offset: -14, captureMargins: [10]) == 6)
+    }
+
+    @Test("Horizontal spacing uses the same fitted captures as the rendered glyphs")
+    @MainActor
+    func spacingUsesFittedCaptureMargins() throws {
+        let capture = try ItemsFixture.glyph(
+            width: 48, height: 48, scale: 2,
+            ink: CGRect(x: 4, y: 4, width: 24, height: 40), color: CGColor(gray: 0, alpha: 1)
+        )
+        let fullSize = ThawBarItemSize(fittingHeight: 24)
+        let shorter = ThawBarItemSize(fittingHeight: 12)
+        let images = [MenuBarItemDisplayImage.capture(capture)]
+        #expect(fullSize.horizontalItemSpacing(offset: -14, images: images) == 12)
+        #expect(shorter.horizontalItemSpacing(offset: -14, images: images) == 6)
+    }
+
+    @Test("The grid keeps its columns with no screen height or a missing capture")
+    @MainActor
+    func gridColumnsWithoutScreenHeight() throws {
+        let capture = try ItemsFixture.glyph(width: 24, height: 24, color: CGColor(gray: 0, alpha: 1))
+        let sizing = ThawBarItemSize(fittingHeight: nil)
+        let images: [MenuBarItemDisplayImage?] = [.capture(capture), nil, .capture(capture)]
+        #expect(sizing.columnWidths(columns: 2, images: images) == [24, 0])
+    }
 }
