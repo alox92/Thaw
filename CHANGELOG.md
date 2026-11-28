@@ -29,6 +29,7 @@ the items under New and Fixed.
 - Icons in the Thaw Bar keep a clear, even gap when menu bar spacing is reduced. The Settings preview uses the same icon sizing and spacing.
 - Opening the Thaw Bar no longer requests the same background sample twice.
 - Visible items keep their recorded order when items appear or disappear, and Thaw’s icon keeps its own slot instead of being treated as a new app icon.
+- Applying menu bar spacing leaves macOS services and apps that decline to quit running. Wi-Fi, Bluetooth and Sound replacements can be turned on individually without enabling other replacements.
 
 ## [3.0.0-alpha.16] - 2026-11-27
 

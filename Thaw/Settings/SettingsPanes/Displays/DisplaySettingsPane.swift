@@ -126,6 +126,10 @@ struct DisplaySettingsPane: View {
             tint: spacingApplyChoice.wrappedValue == .waitForRestart ? .accentColor : .orange
         )
 
+        Text("Apple’s built-in items keep their spacing. Layout → Apple’s items offers replacements that follow this setting.")
+            .font(ThawType.detail)
+            .foregroundStyle(ThawInk.supporting)
+
         ThawPicker("When spacing changes", selection: spacingApplyChoice) {
             Text("Ask before restarting menu bar apps").tag(SpacingApplyChoice.askFirst)
             Text("Restart menu bar apps right away").tag(SpacingApplyChoice.relaunchNow)

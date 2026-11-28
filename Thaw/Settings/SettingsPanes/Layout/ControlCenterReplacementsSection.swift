@@ -109,7 +109,7 @@ extension LayoutSettings {
 
 /// One switch for every Apple item Thaw can stand in for: the four Control Center modules
 /// macOS hides together, plus Time Machine and the Input menu, which it will not hide.
-/// While it is on, a list under it picks which ones are replaced.
+/// Wi-Fi, Bluetooth and Sound can be selected separately even while it is off.
 struct ControlCenterReplacementsSection: View {
     @Bindable var settings: LayoutSettings
     @Environment(AppState.self) private var appState
@@ -144,14 +144,13 @@ struct ControlCenterReplacementsSection: View {
                 }
             }
             FocusStandInNotice(settings: settings, focusShownInControlCenter: FocusStandInNotice.focusShownInControlCenter())
-            if settings.controlCenterReplacements.isOn {
-                ForEach(ControlCenterReplacements.listed, id: \.self) { item in
-                    Toggle(item.replacementName, isOn: Binding(
-                        get: { settings.controlCenterReplacements.isReplaced(item) },
-                        set: { settings.controlCenterReplacements.setReplaced(item, $0) }
-                    ))
-                    .toggleStyle(.thawCheckbox)
-                }
+            let items = settings.controlCenterReplacements.isOn ? ControlCenterReplacements.listed : ControlCenterReplacements.optInItems
+            ForEach(items, id: \.self) { item in
+                Toggle(item.replacementName, isOn: Binding(
+                    get: { settings.controlCenterReplacements.isReplaced(item) },
+                    set: { settings.controlCenterReplacements.setReplaced(item, $0) }
+                ))
+                .toggleStyle(.thawCheckbox)
             }
         }
     }

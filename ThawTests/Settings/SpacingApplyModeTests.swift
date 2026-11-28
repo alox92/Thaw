@@ -218,11 +218,11 @@ struct SpacingApplyChoiceTests {
         #expect(SpacingApplyChoice.waitForRestart.mode == .writeOnly)
     }
 
-    @Test("The restarting choices warn that unsaved work may be lost", arguments: [SpacingApplyChoice.askFirst, .relaunchNow])
+    @Test("The restarting choices explain that apps which stay open keep their spacing", arguments: [SpacingApplyChoice.askFirst, .relaunchNow])
     func restartingNoticeWarns(choice: SpacingApplyChoice) {
         let message = String(localized: choice.relaunchNotice.message)
-        #expect(message.contains("every app with a menu bar item"))
-        #expect(message.contains("unsaved work"))
+        #expect(message.contains("menu bar apps that can be reopened"))
+        #expect(message.contains("keeps its previous spacing"))
         #expect(message.contains("Connecting or disconnecting a display only saves"))
     }
 

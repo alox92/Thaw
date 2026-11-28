@@ -25,7 +25,7 @@ final class MenuBarItemSpacingManager {
         }
     }
 
-    /// An error thrown when an app fails to terminate after force-quitting.
+    /// An app that declines to quit keeps its current spacing.
     private struct AppNotTerminatedError: Error {}
 
     /// Snapshot of an app captured before the relaunch wave fires. The
@@ -35,7 +35,7 @@ final class MenuBarItemSpacingManager {
     /// different copy or fail for XPC helpers and login items.
     private struct AppHandle {
         let bundleID: String
-        let bundleURL: URL?
+        let bundleURL: URL
     }
 
     /// Result of a single applyOffset call.
@@ -51,14 +51,13 @@ final class MenuBarItemSpacingManager {
         /// is false.
         let recoveredBundleIDs: Set<String>
 
-        /// Localized names of apps that failed to relaunch (kill timed
+        /// Localized names of apps that failed to relaunch (quit timed
         /// out, or fallback launch could not bring them back). Empty on
         /// the happy path.
         let failedAppNames: [String]
     }
 
-    /// Delay before force terminating an app.
-    private let forceTerminateDelay = 5
+    private let quitGracePeriod = 5
 
     /// Where this manager reads and writes the spacing, kept from its creation so a write
     /// that lands later still goes there.
@@ -148,19 +147,9 @@ final class MenuBarItemSpacingManager {
             "Signaling application \"\(app.logString)\" to quit"
         )
 
-        if await !app.terminateAndWait(upTo: .seconds(forceTerminateDelay), sleep: sleepIgnoringCancellation) {
-            MenuBarItemSpacingManager.diagLog.debug(
-                """
-                Application "\(app.logString)" did not terminate within \
-                \(forceTerminateDelay) seconds, attempting to force terminate
-                """
-            )
-            app.forceTerminate()
-            await sleepIgnoringCancellation(for: .seconds(1))
-
-            if !app.isTerminated {
-                throw AppNotTerminatedError()
-            }
+        guard await app.terminateAndWait(upTo: .seconds(quitGracePeriod), sleep: sleepIgnoringCancellation) else {
+            MenuBarItemSpacingManager.diagLog.notice("Leaving \(app.logString) running because it did not quit")
+            throw AppNotTerminatedError()
         }
 
         MenuBarItemSpacingManager.diagLog.debug(
@@ -311,45 +300,26 @@ final class MenuBarItemSpacingManager {
 
         let items = await MenuBarItem.getMenuBarItems(option: .activeSpace)
         let pids = SystemExtraStandIn.removingStandIns(from: Set(items.map { $0.sourcePID ?? $0.ownerPID }))
-        MenuBarItemSpacingManager.diagLog.debug(
-            "applyOffset relaunching \(pids.count) unique PIDs from \(items.count) menu bar items"
-        )
-
-        // Snapshot pre-wave PID -> (bundleID, bundleURL) so post-wave
-        // verification can tell whether each expected app came back and the
-        // fallback can relaunch the exact bundleURL that was running. Stored
-        // before signalling so resolution doesn't race with terminate. Thaw is
-        // excluded: its unchanged PID would read as "didn't come back".
+        // Only the apps actually targeted belong in the verification pass.
         let ownBundleID = NSRunningApplication.current.bundleIdentifier
         var preWaveAppHandles: [pid_t: AppHandle] = [:]
         for pid in pids {
             if let app = NSRunningApplication(processIdentifier: pid),
                app != .current,
                let bid = app.bundleIdentifier,
-               bid != ownBundleID
+               bid != ownBundleID,
+               let url = app.bundleURL,
+               SpacingRelaunchPolicy.canRelaunch(executableURL: app.executableURL, bundleURL: url)
             {
-                preWaveAppHandles[pid] = AppHandle(bundleID: bid, bundleURL: app.bundleURL)
+                preWaveAppHandles[pid] = AppHandle(bundleID: bid, bundleURL: url)
             }
         }
 
         await withTaskGroup(of: Void.self) { group in
-            for pid in pids {
-                guard
-                    let app = NSRunningApplication(processIdentifier: pid),
-                    app != .current
-                else {
-                    // Skip this PID, don't break: earlier break would abort
-                    // the entire wave on any unresolvable PID, leaving most
-                    // apps un-relaunched depending on Set iteration order.
-                    continue
-                }
+            for (pid, handle) in preWaveAppHandles {
+                guard let app = NSRunningApplication(processIdentifier: pid),
+                      app.bundleIdentifier == handle.bundleID, app.bundleURL == handle.bundleURL else { continue }
                 group.addTask {
-                    // Errors from relaunchApp are intentionally swallowed. The
-                    // post-wave verification and fallback below decide whether
-                    // an app came back: a timed-out kill is often still
-                    // followed by a launchd respawn, and counting it as a
-                    // failure would stop the settling task from waiting for
-                    // its menu bar items to reattach.
                     try? await self.relaunchApp(app)
                 }
             }
@@ -358,9 +328,8 @@ final class MenuBarItemSpacingManager {
         // Stand-ins are left out of the wave and restarted through their own launcher.
         await StandInSpacingRestart.run()
 
-        // Any pre-wave bundle ID without a fresh process gets a second chance
-        // via NSWorkspace.openApplication(at:) with the captured bundleURL,
-        // which points at the exact binary that was running (see AppHandle).
+        // A targeted bundle that is still absent gets a second chance using
+        // the exact bundleURL that was running (see AppHandle).
         await sleepIgnoringCancellation(for: .seconds(2))
         let stillMissingBundleIDs = await verifyAndFallbackRelaunch(
             preWaveAppHandles: preWaveAppHandles
@@ -392,48 +361,20 @@ final class MenuBarItemSpacingManager {
         )
     }
 
-    /// For every pre-wave (pid, bundleID, bundleURL) snapshot, checks
-    /// whether a process with that bundle ID is currently running with a
-    /// PID different from the pre-wave one. Apps that have not been
-    /// replaced run through a fallback launch via
-    /// NSWorkspace.openApplication(at:) using the captured bundleURL.
-    /// Returns the bundle IDs of apps that are still missing after the
-    /// fallback.
+    /// Reopens apps that have quit and are still absent. Apps that declined
+    /// to quit are reported with their old spacing and left running.
     private func verifyAndFallbackRelaunch(
         preWaveAppHandles: [pid_t: AppHandle]
     ) async -> Set<String> {
-        let missing: [AppHandle] = preWaveAppHandles.compactMap { oldPID, handle in
-            let current = NSRunningApplication.runningApplications(
-                withBundleIdentifier: handle.bundleID
-            )
-            // Came back if any current instance is a fresh PID.
-            let isBack = current.contains { $0.processIdentifier != oldPID }
-            return isBack ? nil : handle
-        }
-        guard !missing.isEmpty else {
-            MenuBarItemSpacingManager.diagLog.debug(
-                "applyOffset verification: all \(preWaveAppHandles.count) apps came back"
-            )
-            return []
-        }
-
-        let missingNames = missing.map(\.bundleID).joined(separator: ", ")
-        MenuBarItemSpacingManager.diagLog.warning(
-            "applyOffset verification: \(missing.count) app(s) missing post-wave: \(missingNames), running fallback"
-        )
+        let absent = preWaveAppHandles.values.filter { NSRunningApplication.runningApplications(withBundleIdentifier: $0.bundleID).isEmpty }
 
         // Fire all relaunches in parallel via TaskGroup. The
         // openApplication call returns once the launch completes; in
         // parallel the wall time is dominated by the slowest target.
         await withTaskGroup(of: Void.self) { group in
-            for handle in missing {
+            for handle in absent {
                 group.addTask {
-                    guard let url = handle.bundleURL else {
-                        MenuBarItemSpacingManager.diagLog.warning(
-                            "applyOffset fallback skipped for \(handle.bundleID): no bundleURL captured pre-wave"
-                        )
-                        return
-                    }
+                    let url = handle.bundleURL
                     let configuration = NSWorkspace.OpenConfiguration()
                     configuration.activates = false
                     configuration.addsToRecentItems = false
@@ -461,10 +402,10 @@ final class MenuBarItemSpacingManager {
         // not strand the caller.
         let missingBundleIDs = missing.map(\.bundleID)
         let pollDeadline = ContinuousClock.now.advanced(by: .seconds(2))
-        while ContinuousClock.now < pollDeadline {
-            let allBack = missingBundleIDs.allSatisfy { bundleID in
+        while !absent.isEmpty, ContinuousClock.now < pollDeadline {
+            let allBack = absent.allSatisfy { handle in
                 !NSRunningApplication.runningApplications(
-                    withBundleIdentifier: bundleID
+                    withBundleIdentifier: handle.bundleID
                 ).isEmpty
             }
             if allBack {
@@ -473,23 +414,10 @@ final class MenuBarItemSpacingManager {
             await sleepIgnoringCancellation(for: .milliseconds(100))
         }
 
-        var stillMissing = Set<String>()
-        for bundleID in missingBundleIDs {
-            let current = NSRunningApplication.runningApplications(
-                withBundleIdentifier: bundleID
-            )
-            if current.isEmpty {
-                stillMissing.insert(bundleID)
-                MenuBarItemSpacingManager.diagLog.warning(
-                    "applyOffset fallback verification: \(bundleID) still missing"
-                )
-            } else {
-                MenuBarItemSpacingManager.diagLog.debug(
-                    "applyOffset fallback verification: \(bundleID) recovered"
-                )
-            }
-        }
-        return stillMissing
+        return Set(preWaveAppHandles.compactMap { oldPID, handle in
+            let current = NSRunningApplication.runningApplications(withBundleIdentifier: handle.bundleID)
+            return current.contains { $0.processIdentifier != oldPID } ? nil : handle.bundleID
+        })
     }
 }
 

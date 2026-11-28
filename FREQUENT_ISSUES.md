@@ -130,6 +130,8 @@ A temperature, a clock or a transfer rate can land next to where you put it rath
 
 Each app adds its own padding around its items, so the same spacing setting can still leave uneven gaps. Applying spacing can also restart menu bar apps so they pick up the new value. [#1126](https://github.com/thaw-app/Thaw/issues/1126)
 
+On macOS 27, Apple’s built-in items keep the system’s spacing. Under **Layout → Apple’s items**, turn on **Replace Control Center items** for supported replacements, such as Wi-Fi, Bluetooth or Sound. Their icons follow Thaw’s spacing.
+
 #### App icons instead of previews
 
 When Thaw has no usable capture of an item, including when Screen Recording is off, it shows the app's icon instead. That is on purpose. If an item disappears completely, report it. [#1119](https://github.com/thaw-app/Thaw/issues/1119)
@@ -337,6 +339,10 @@ Fix:
 Related: [#664](https://github.com/thaw-app/Thaw/issues/664).
 
 ### What Thaw will and won't quit
+
+On macOS 27, Thaw asks restartable menu bar apps to quit and reopens the ones that quit. It leaves macOS services and apps that stay open running.
+
+Thaw 2 uses three restart paths on macOS 26 and earlier.
 
 Menu bar spacing lives in a single system-wide preference, and a status item only picks up a new value when its owning process starts. To apply spacing right away, Thaw restarts the apps that own menu bar items. It sorts them into three groups first:
 

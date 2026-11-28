@@ -443,6 +443,7 @@ struct DisplaySettingsPaneActionTests {
                 let showsNotice = { world.page.texts().contains { $0.hasSuffix(notice) } }
                 await world.page.settle(until: showsNotice)
                 #expect(showsNotice(), "\(choice) shows its own notice")
+                #expect(world.page.texts().contains { $0.contains("Apple’s built-in items keep their spacing") })
                 let hasSwitch = !checkBoxes(in: world.page).isEmpty
                 #expect(hasSwitch == (choice != .askFirst), "\(choice) shows the profile switch only when nothing asks")
             }
@@ -554,7 +555,7 @@ struct DisplaySettingsPaneActionTests {
                 activeProfileID: UUID(), activeProfileName: "Work"
             )
             let activeMessage = pane.spacingConfirmationMessage(for: active)
-            #expect(activeMessage.contains("relaunches every app with a menu bar item"))
+            #expect(activeMessage.contains("reopens the ones that quit"))
             #expect(activeMessage.contains("“Work”"))
 
             let other = DisplaySettingsPane.PendingSpacingApply(
@@ -570,7 +571,7 @@ struct DisplaySettingsPaneActionTests {
 
             world.settings.spacingApplyMode = .relaunchApps
             let relaunch = pane.globalConfirmationMessage(for: .init(displayCount: 1, activeProfileID: nil, activeProfileName: nil))
-            #expect(relaunch.contains("Thaw will relaunch each app"))
+            #expect(relaunch.contains("Thaw will ask menu bar apps to quit"))
             #expect(!relaunch.contains("“"), "with no profile active there is no profile to choose")
         }
     }

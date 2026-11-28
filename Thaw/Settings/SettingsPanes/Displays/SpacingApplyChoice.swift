@@ -43,12 +43,12 @@ nonisolated extension SpacingApplyChoice {
         case .askFirst:
             (
                 "Changing spacing restarts menu bar apps",
-                "macOS only reads the spacing when an app starts, so Thaw quits and reopens every app with a menu bar item to apply it. Apps with unsaved work may lose it. Thaw asks before each restart. Connecting or disconnecting a display only saves that display’s spacing; use Reapply Spacing to apply it."
+                "Apps read the spacing when they start. Thaw asks before restarting menu bar apps that can be reopened. An app that stays open keeps its previous spacing. Connecting or disconnecting a display only saves that display’s spacing. Use Reapply Spacing to apply it."
             )
         case .relaunchNow:
             (
                 "Changing spacing restarts menu bar apps",
-                "macOS only reads the spacing when an app starts, so Thaw quits and reopens every app with a menu bar item to apply it. Apps with unsaved work may lose it. Thaw doesn’t ask first, and this happens again each time a profile with different spacing is applied, such as on a Space or Focus change. Connecting or disconnecting a display only saves that display’s spacing; use Reapply Spacing to apply it."
+                "Apps read the spacing when they start. Thaw restarts menu bar apps that can be reopened. An app that stays open keeps its previous spacing. Thaw doesn’t ask first, and this happens again each time a profile with different spacing is applied, such as on a Space or Focus change. Connecting or disconnecting a display only saves that display’s spacing. Use Reapply Spacing to apply it."
             )
         case .waitForRestart:
             (
