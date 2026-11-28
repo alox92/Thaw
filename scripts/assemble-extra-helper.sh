@@ -23,12 +23,18 @@ esac
 app="$out/$name.app"
 rm -rf "$app"
 mkdir -p "$app/Contents/MacOS"
+localizations="${0:A:h}/../packages/ThawExtras/Resources"
+if [[ -d "$localizations" ]]; then
+    mkdir -p "$app/Contents/Resources"
+    cp -R "$localizations/." "$app/Contents/Resources/"
+fi
 cp "$exe" "$app/Contents/MacOS/ThawExtraHelper"
 cat > "$app/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+  <key>CFBundleDevelopmentRegion</key><string>en</string>
   <key>CFBundleExecutable</key><string>ThawExtraHelper</string>
   <key>CFBundleIdentifier</key><string>$parent.extra.$role</string>
   <key>CFBundleName</key><string>$name</string>

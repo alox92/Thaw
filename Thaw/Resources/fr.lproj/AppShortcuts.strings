@@ -1,0 +1,16 @@
+"Show hidden menu bar items in ${applicationName}" = "Afficher les éléments masqués de la barre des menus dans ${applicationName}";
+"What is ${applicationName} hiding" = "Quels éléments ${applicationName} masque-t-il";
+"List ${applicationName} hidden items" = "Lister les éléments masqués par ${applicationName}";
+"Apply ${profile} profile in ${applicationName}" = "Appliquer le profil ${profile} dans ${applicationName}";
+"Switch ${applicationName} to ${profile}" = "Passer au profil ${profile} dans ${applicationName}";
+"Use ${profile} in ${applicationName}" = "Utiliser ${profile} dans ${applicationName}";
+"Toggle hidden menu bar items in ${applicationName}" = "Afficher ou masquer les éléments masqués dans ${applicationName}";
+"Reveal the menu bar with ${applicationName}" = "Afficher la barre des menus avec ${applicationName}";
+"Swap menu bar items in ${applicationName}" = "Inverser les éléments de la barre des menus dans ${applicationName}";
+"Swap the menu bar with ${applicationName}" = "Inverser la barre des menus avec ${applicationName}";
+"Toggle zen mode in ${applicationName}" = "Basculer le mode Zen dans ${applicationName}";
+"Turn on zen mode in ${applicationName}" = "Activer le mode Zen dans ${applicationName}";
+"Open ${item} in ${applicationName}" = "Ouvrir ${item} dans ${applicationName}";
+"Open the ${item} menu bar item with ${applicationName}" = "Ouvrir l’élément ${item} de la barre des menus avec ${applicationName}";
+"Open ${applicationName} settings" = "Ouvrir les réglages de ${applicationName}";
+"Configure ${applicationName}" = "Configurer ${applicationName}";
