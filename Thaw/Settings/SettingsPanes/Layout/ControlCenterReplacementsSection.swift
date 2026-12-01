@@ -121,6 +121,11 @@ struct ControlCenterReplacementsSection: View {
         ThawSection {
             Text("Apple’s items")
         } content: {
+            Toggle("Compact Clock and Control Center", isOn: $settings.enableCompactSystemControls)
+                .disabled(!settings.enableExperimentalSystemItemHiding)
+                .annotation(
+                    "With Full hiding, move the Clock, Control Center and Siri group to Hidden or Always Hidden. Once the originals are hidden, one compact item shows the time and opens both system panels."
+                )
             Toggle(isOn: $settings.controlCenterReplacements.isOn) {
                 Text("Replace Control Center items")
                     .settingsSearchAnchor("layout.replaceControlCenterItems")

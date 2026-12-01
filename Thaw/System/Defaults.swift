@@ -94,16 +94,14 @@ nonisolated enum Defaults {
         store.removeObject(forKey: key.rawValue)
     }
 
-    /// Retrieves the value for the given key, and, if it is
-    /// present, assigns it to the given inout parameter.
+    /// Assigns the stored value when present.
     static func ifPresent<Value>(key: Key, assign value: inout Value) {
         if let found = object(forKey: key) as? Value {
             value = found
         }
     }
 
-    /// Retrieves the value for the given key, and, if it is
-    /// present, performs the given closure.
+    /// Passes the stored value to body when present.
     static func ifPresent<Value>(key: Key, body: (Value) throws -> Void) rethrows {
         if let found = object(forKey: key) as? Value {
             try body(found)
@@ -171,6 +169,7 @@ nonisolated enum Defaults {
             .showSpaceIndicator: DefaultValue.showSpaceIndicator,
             .enableRecordingWatch: DefaultValue.enableRecordingWatch,
             .enableNativeAppHiding: DefaultValue.enableNativeAppHiding,
+            .enableCompactSystemControls: DefaultValue.enableCompactSystemControls,
             .enableModuleStandIns: DefaultValue.enableModuleStandIns,
             .enableTimeMachineTakeover: DefaultValue.enableTimeMachineTakeover,
             .enableTimerTakeover: DefaultValue.enableTimerTakeover,
@@ -345,6 +344,7 @@ extension Defaults {
         /// and stops without relaunching.
         case enableRecordingWatch = "EnableRecordingWatch"
         case enableNativeAppHiding = "EnableNativeAppHiding"
+        case enableCompactSystemControls = "EnableCompactSystemControls"
         /// Per-extra stand-ins. Read live so flipping one reconciles only the
         /// extra it names.
         case enableModuleStandIns = "EnableModuleStandIns"

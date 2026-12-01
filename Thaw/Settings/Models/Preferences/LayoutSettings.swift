@@ -125,6 +125,13 @@ final class LayoutSettings: SettingsURIHandling {
         HidingMethod(nativeAppHidingEnabled: enableNativeAppHiding).hidesAppleItems
     }
 
+    var enableCompactSystemControls = Defaults.DefaultValue.enableCompactSystemControls {
+        didSet {
+            guard oldValue != enableCompactSystemControls else { return }
+            Defaults.set(enableCompactSystemControls, forKey: .enableCompactSystemControls)
+        }
+    }
+
     /// App-icon rendering avoids macOS 27 overflow-control bleed in Thaw Bar and layout captures.
     /// Only affects those previews, not the system menu bar.
     var alwaysUseAppIconForMenuBarItems = Defaults.DefaultValue.alwaysUseAppIconForMenuBarItems {
@@ -222,6 +229,7 @@ final class LayoutSettings: SettingsURIHandling {
         Defaults.ifPresent(key: .iconRefreshInterval, assign: &iconRefreshInterval)
         Defaults.ifPresent(key: .enableMenuBarItemOverflow, assign: &enableMenuBarItemOverflow)
         Defaults.ifPresent(key: .enableNativeAppHiding, assign: &enableNativeAppHiding)
+        Defaults.ifPresent(key: .enableCompactSystemControls, assign: &enableCompactSystemControls)
         Defaults.ifPresent(key: .enableExperimentalOverflowPrevention, assign: &enableExperimentalOverflowPrevention)
         Defaults.ifPresent(key: .alwaysUseAppIconForMenuBarItems, assign: &alwaysUseAppIconForMenuBarItems)
         Defaults.ifPresent(key: .enableModuleStandIns, assign: &enableModuleStandIns)

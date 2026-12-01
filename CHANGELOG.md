@@ -24,6 +24,10 @@ the items under New and Fixed.
 
 ## [Unreleased]
 
+### New
+
+- An optional compact clock opens Notification Center and Control Center from a single menu bar item when Standard hiding conceals the originals.
+
 ## [3.0.0-alpha.17] - 2026-11-30
 
 **macOS 27 only · Build 129**
