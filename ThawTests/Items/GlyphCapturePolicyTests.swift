@@ -482,6 +482,15 @@ struct GlyphLeadingCutTests {
         #expect(Cache.preferredCachedImage(existing: complete, candidate: pushedLeft) == pushedLeft, "A live item is taken as drawn")
     }
 
+    @Test("A reveal catch pushed against the right edge loses to the complete picture")
+    func rightClippedCatchLosesOnReveal() throws {
+        let complete = try Self.crop(width: 24, inkFrom: 4, inkTo: 20)
+        let pushedRight = try Self.crop(width: 24, inkFrom: 15, inkTo: 24)
+        #expect(Cache.preferredRevealedImage(existing: complete, candidate: pushedRight, revealRebuildsBar: false) == complete)
+        #expect(Cache.preferredRevealedImage(existing: pushedRight, candidate: complete) == complete)
+        #expect(Cache.preferredCachedImage(existing: complete, candidate: pushedRight) == pushedRight, "A live item is taken as drawn")
+    }
+
     @Test("An icon that always draws to its left edge, or an item that changed width, still updates on reveal")
     func edgeToEdgeIconStillUpdates() throws {
         let fullWidth = try Self.crop(width: 24, inkFrom: 0, inkTo: 24)

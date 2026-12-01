@@ -73,6 +73,10 @@ struct RevealCaptureSession {
             // AX bounds stabilize before MenuBarAgent finishes drawing the revealed glyphs, so the batch settles once.
             let (revealed, pixelSettle) = await settleAtFinalFrames(firstRead)
             guard !Task.isCancelled, !isLocked("settled capture batch") else { return reached }
+            guard !revealed.isEmpty else {
+                reached += batch
+                continue
+            }
 
             // Admitted now, with nothing awaited before the screenshot. The reveal's own restriction rebuild moves the
             // layout generation, so an earlier admission would reject every batch.
@@ -104,8 +108,9 @@ struct RevealCaptureSession {
         guard !Task.isCancelled else { return (firstRead, settled) }
         // Only what appeared: an item that never drew would cost another full wait.
         let reread = await sources.settledItems(firstRead.map(\.requested))
-        guard Self.anyRevealMoved(from: firstRead, to: reread) else { return (firstRead, settled) }
-        MenuBarItemImageCache.diagLog.debug("grouped reveal capture: items moved after their first read; settling again where they ended up")
+        guard !reread.isEmpty else { return ([], .unread) }
+        guard reread.count != firstRead.count || Self.anyRevealMoved(from: firstRead, to: reread) else { return (firstRead, settled) }
+        MenuBarItemImageCache.diagLog.debug("grouped reveal capture: items moved or disappeared after their first read; settling the remaining items")
         return await (reread, sources.renderSettle(reread.map(\.live)))
     }
 

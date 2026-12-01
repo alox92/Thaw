@@ -29,7 +29,7 @@ nonisolated struct DrawnSeating: Sendable {
         for (item, bounds) in candidates {
             if seats.occupied.contains(item.uniqueIdentifier) {
                 MenuBarItemImageCache.diagLog.debug(
-                    "axBoundsCapture: \(item.logString) at \(bounds) can't be cut clear of another app's drawn item; keeping its prior image"
+                    "axBoundsCapture: no clear seat for \(item.logString) at \(bounds); keeping its prior image"
                 )
                 pass.reject(item, .keepPrior)
             } else if let seat = seats.moved[item.uniqueIdentifier] {
@@ -55,8 +55,8 @@ nonisolated struct DrawnSeating: Sendable {
         /// Each item's frame, at its drawn seat when it is drawn away from it. A seat that changed
         /// meanwhile reads as movement.
         var bounds: [String: CGRect]
-        /// Items another app's item is now drawn over, left out of bounds. Their crops are rejected
-        /// even where a missing frame is forgiven.
+        /// Items without a clear seat now, left out of bounds. Their crops are rejected even
+        /// where a missing frame is forgiven.
         var occupied: Set<String> = []
     }
 
@@ -70,7 +70,7 @@ nonisolated struct DrawnSeating: Sendable {
         let live = items.compactMap { item in bounds[item.uniqueIdentifier].map { (item: item, bounds: $0) } }
         let seats = await reader.drawnSeats(for: live, displayID: displayID)
         for identifier in seats.occupied.sorted() {
-            MenuBarItemImageCache.diagLog.debug("axBoundsCapture: another app's item is now drawn where \(identifier) was cut; keeping its prior image")
+            MenuBarItemImageCache.diagLog.debug("axBoundsCapture: the drawn seat where \(identifier) was cut is now ambiguous; keeping its prior image")
         }
         let seated = bounds.merging(seats.moved) { _, seat in seat }.filter { !seats.occupied.contains($0.key) }
         return Seated(bounds: seated, occupied: seats.occupied)

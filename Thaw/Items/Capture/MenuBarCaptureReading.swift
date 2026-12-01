@@ -43,8 +43,7 @@ nonisolated extension MenuBarCaptureReading {
 nonisolated struct DrawnSeats: Equatable, Sendable {
     /// Where each candidate drawn away from its reported frame is drawn.
     var moved: [String: CGRect] = [:]
-    /// The candidates no crop is safe for: they report a seat another app's item is drawn in with nothing
-    /// to say where they are, or a crop at their drawn seat would take in a neighbour.
+    /// The candidates no crop is safe for: their seat is ambiguous or a crop there would take in a neighbour.
     var occupied: Set<String> = []
 }
 
@@ -206,8 +205,8 @@ nonisolated struct LiveMenuBarCaptureReader: MenuBarCaptureReading {
 
     /// The candidates MenuBarAgent draws away from their reported frame, given the bar of the display they
     /// are on. An app's one drawn entry is a candidate's own only when itemCounts says the app lists a single
-    /// item: a sibling that isn't drawn would otherwise be moved onto it. Any other candidate is only checked
-    /// for reporting another app's seat.
+    /// item: a sibling that isn't drawn would otherwise be moved onto it. A displaced frame without
+    /// that confirmation is left out of the crop.
     static func drawnSeats(
         for candidates: [DrawnSeatCandidate],
         in entries: [MenuBarAgentWindow.Entry],
@@ -217,15 +216,15 @@ nonisolated struct LiveMenuBarCaptureReader: MenuBarCaptureReading {
         for candidate in candidates {
             let (frame, owner, source) = (candidate.frame, candidate.ownerPID, candidate.sourcePID)
             let isOnlyItem = DrawnItemFrame.appPID(ownerPID: owner, sourcePID: source).map { itemCounts[$0] == 1 } ?? false
-            let seat = isOnlyItem ? DrawnItemFrame.cropFrame(for: frame, ownerPID: owner, sourcePID: source, in: entries) : frame
+            let seat = DrawnItemFrame.cropFrame(for: frame, ownerPID: owner, sourcePID: source, in: entries)
             if seat != frame {
                 // The crop keeps the reported width, so it is checked against the items drawn beside the seat.
-                if DrawnItemFrame.takesInNeighbour(seat, ownerPID: owner, sourcePID: source, in: entries) {
+                if !isOnlyItem || DrawnItemFrame.takesInNeighbour(seat, ownerPID: owner, sourcePID: source, in: entries) {
                     seats.occupied.insert(candidate.identifier)
                 } else {
                     seats.moved[candidate.identifier] = seat
                 }
-            } else if DrawnItemFrame.drawnFrame(for: frame, ownerPID: owner, sourcePID: source, in: entries) == nil || !isOnlyItem,
+            } else if !isOnlyItem || DrawnItemFrame.drawnFrame(for: frame, ownerPID: owner, sourcePID: source, in: entries) == nil,
                       DrawnItemFrame.isPhantom(frame, ownerPID: owner, sourcePID: source, in: entries)
             {
                 seats.occupied.insert(candidate.identifier)

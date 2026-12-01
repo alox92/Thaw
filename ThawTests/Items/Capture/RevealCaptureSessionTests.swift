@@ -151,6 +151,35 @@ struct RevealCaptureSessionTests {
         #expect(log.captured == [[first.tag]])
     }
 
+    @Test("Only items still present at the final read are cropped")
+    func disappearedItemsAreNotCropped() async throws {
+        let log = Log()
+        var reads = 0
+        try await session(log, settledItems: { [second] batch in
+            reads += 1
+            if reads == 2 { return [(requested: second, live: second)] }
+            return batch.map { (requested: $0, live: $0) }
+        }).capture([[first, second]])
+
+        #expect(log.committed == [[second.tag]])
+        #expect(log.captured == [[second.tag]])
+    }
+
+    @Test("A batch that disappears after the first read is concealed without a capture")
+    func vanishedBatchIsSkipped() async throws {
+        let log = Log()
+        var reads = 0
+        let reached = try await session(log, settledItems: { batch in
+            reads += 1
+            return reads == 1 ? batch.map { (requested: $0, live: $0) } : []
+        }).capture([[first]])
+
+        #expect(log.committed.isEmpty)
+        #expect(reached.map(\.tag) == [first.tag])
+        #expect(log.events.last == "conceal \(first.uniqueIdentifier)")
+        #expect(!log.events.contains("admit"))
+    }
+
     @Test("The second read asks only for the items that appeared, and a still batch is settled once")
     func secondReadSkipsItemsThatNeverAppeared() async throws {
         let log = Log()

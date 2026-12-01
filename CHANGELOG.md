@@ -24,6 +24,10 @@ the items under New and Fixed.
 
 ## [Unreleased]
 
+### Fixed
+
+- Layout and the Thaw Bar keep complete icons when a reveal briefly draws them cut off or when an item's position cannot be confirmed. ([#1755](https://github.com/thaw-app/Thaw/issues/1755), [#1454](https://github.com/thaw-app/Thaw/issues/1454))
+
 ## [3.0.0-alpha.17] - 2026-11-30
 
 **macOS 27 only · Build 129**

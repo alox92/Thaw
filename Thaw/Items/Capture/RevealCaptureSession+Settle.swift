@@ -129,7 +129,10 @@ extension RevealCaptureSession {
     /// Watched where MenuBarAgent draws each item, which is where the crop cuts it. An item drawn to one side
     /// of the frame it reports would otherwise be watched at pixels that hold still while it slides in.
     nonisolated static func settleFrames(for revealed: [MenuBarItem], seats: DrawnSeats) -> [CGRect] {
-        revealed.map { seats.moved[$0.uniqueIdentifier] ?? $0.bounds }
+        revealed.map { item in
+            let identifier = item.uniqueIdentifier
+            return seats.occupied.contains(identifier) ? .null : seats.moved[identifier] ?? item.bounds
+        }
     }
 
     /// Waits for three matching reads of each frame, since AX reports the final frame while the glyph still slides.
@@ -153,14 +156,16 @@ extension RevealCaptureSession {
             for index in matches.indices {
                 matches[index] = current[index] == previous[index] ? matches[index] + 1 : 0
             }
-            if matches.allSatisfy({ $0 >= requiredMatches }) {
-                return .settled
-            }
             previous = current
+            if matches.allSatisfy({ $0 >= requiredMatches }) {
+                break
+            }
         }
         // The caller checks for cancellation.
         guard !Task.isCancelled else { return .settled }
-        return .changing(IndexSet(matches.indices.filter { matches[$0] < requiredMatches }))
+        // Repeated missing reads can end the wait, but they never prove pixels settled.
+        let changing = IndexSet(matches.indices.filter { previous[$0] == nil || matches[$0] < requiredMatches })
+        return changing.isEmpty ? .settled : .changing(changing)
     }
 
     nonisolated enum BoundedRead: Sendable {
@@ -201,6 +206,7 @@ extension RevealCaptureSession {
     ) -> [Data?] {
         frames.map { frame in
             guard let mapping = capture.cropMapping(forItemBounds: frame),
+                  mapping.isComplete,
                   let crop = capture.image.cropping(to: mapping.clamped),
                   let pixels = crop.detachedCopy().dataProvider?.data
             else { return nil }

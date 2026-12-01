@@ -55,6 +55,14 @@ struct RevealPixelSettleTests {
         #expect(script.count == 5)
     }
 
+    @Test("Repeated missing pixels leave that item unsettled without delaying its neighbour")
+    func missingFrameIsNotSettled() async {
+        let stable = Data([1])
+        let script = Script([[nil, stable]])
+        #expect(await wait(script) == .changing([0]))
+        #expect(script.count == 3)
+    }
+
     @Test("A bar that can't be read ends the wait, and shows nothing held still")
     func unreadableBarEndsTheWait() async {
         let script = Script([nil])
@@ -132,6 +140,15 @@ struct RevealPixelSettleTests {
         let elsewhere = try capture(inkAtX: 12, extraInkAtX: 30)
         #expect(RevealCaptureSession.pixelFingerprint(of: [frame], in: inPlace)
             == RevealCaptureSession.pixelFingerprint(of: [frame], in: elsewhere))
+    }
+
+    @Test("A frame partly outside the screenshot has no pixel fingerprint")
+    func incompleteFrameHasNoFingerprint() throws {
+        let partial = CGRect(x: -5, y: 0, width: 10, height: 10)
+        let whole = CGRect(x: 10, y: 0, width: 10, height: 10)
+        let fingerprints = try RevealCaptureSession.pixelFingerprint(of: [partial, whole], in: capture(inkAtX: 12))
+        #expect(fingerprints[0] == nil)
+        #expect(fingerprints[1] != nil)
     }
 
     @Test("A tag counts as captured across a window ID change")
@@ -299,9 +316,11 @@ struct RevealSettleWaitTests {
     func settleWatchesDrawnSeats() {
         let drawnAside = Self.item("Aside", x: 1000)
         let inPlace = Self.item("InPlace", x: 1100)
+        let ambiguous = Self.item("Ambiguous", x: 1200)
         let seat = CGRect(x: 940, y: 0, width: 24, height: 22)
-        let frames = Session.settleFrames(for: [drawnAside, inPlace], seats: DrawnSeats(moved: [drawnAside.uniqueIdentifier: seat]))
-        #expect(frames == [seat, inPlace.bounds])
+        let seats = DrawnSeats(moved: [drawnAside.uniqueIdentifier: seat], occupied: [ambiguous.uniqueIdentifier])
+        let frames = Session.settleFrames(for: [drawnAside, inPlace, ambiguous], seats: seats)
+        #expect(frames == [seat, inPlace.bounds, .null])
     }
 
     @Test("A revealed batch whose pixels hold still settles after three matching screenshots")

@@ -527,7 +527,7 @@ struct MenuBarItemCaptureFallbackTests {
         #expect(result.invalidatedTags.isEmpty)
     }
 
-    @Test("An item whose app lists a second item is not moved onto the one that is drawn")
+    @Test("A displaced item with a possible sibling keeps its prior picture instead of cropping the wrong seat")
     func siblingIsNotMovedOntoTheDrawnItem() async throws {
         let item = makeItem()
         let reader = try CaptureFixture(
@@ -535,8 +535,10 @@ struct MenuBarItemCaptureFallbackTests {
         )
         let result = await capture(item, using: reader, seatsOnDrawnBar: true)
 
-        let glyph = try #require(result.captured[item.tag])
-        #expect(MenuBarItemImageCache.isClippedAtLeadingEdge(glyph), "Cut at the reported frame, as before this change")
+        #expect(result.captured.isEmpty)
+        #expect(result.unreadable.map(\.tag) == [item.tag])
+        #expect(result.invalidatedTags.isEmpty)
+        #expect(await reader.captures.isEmpty)
     }
 
     /// Another app's item is drawn on the seat the item reports, and the item's own app has two items

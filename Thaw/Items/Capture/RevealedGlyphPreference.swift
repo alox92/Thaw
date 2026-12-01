@@ -90,10 +90,10 @@ extension MenuBarItemImageCache {
         return true
     }
 
-    /// Whether candidate has the existing picture's crop width but, unlike it, ink running into the left
-    /// edge. An item that changed width is a new picture.
+    /// Whether a same-width crop gains solid ink at an edge that was clear before.
     static nonisolated func isNewlyClipped(_ candidate: MenuBarItemGlyphCapture, comparedTo existing: MenuBarItemGlyphCapture) -> Bool {
-        abs(candidate.pointSize.width - existing.pointSize.width) < 1
-            && isClippedAtLeadingEdge(candidate) && !isClippedAtLeadingEdge(existing)
+        guard abs(candidate.pointSize.width - existing.pointSize.width) < 1 else { return false }
+        return (isClippedAtLeadingEdge(candidate) && !isClippedAtLeadingEdge(existing))
+            || (isClippedAtTrailingEdge(candidate) && !isClippedAtTrailingEdge(existing))
     }
 }
