@@ -45,12 +45,14 @@ final class CompactSystemControls: NSObject {
         .store(in: &subscriptions)
 
         Task { @MainActor [weak self, weak appState] in
-            for await _ in Observations({
+            for await _ in Observations({ () -> MenuBarItemManager.ItemCache? in
                 guard let appState,
                       appState.settings.layout.enableCompactSystemControls,
                       appState.settings.layout.enableExperimentalSystemItemHiding
-                else { return [MenuBarItemTag]() }
-                return appState.itemManager.managedItemTags
+                else { return nil }
+                // Concealment can complete after the layout publisher fires,
+                // moving the originals without changing their identities.
+                return appState.itemManager.itemCache
             }) {
                 self?.refresh()
             }
