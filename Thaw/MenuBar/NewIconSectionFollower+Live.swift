@@ -63,6 +63,8 @@ final class NewIconSectionFollower {
     }
 
     private static func itemIdentifiers(in itemManager: MenuBarItemManager) -> [String] {
-        itemManager.managedItems.filter { !$0.isControlItem }.map(\.uniqueIdentifier)
+        itemManager.managedItems
+            .filter { !$0.isControlItem && !CompactSystemControls.owns($0.tag) }
+            .map(\.uniqueIdentifier)
     }
 }

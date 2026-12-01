@@ -25,6 +25,10 @@ final class CompactSystemControls: NSObject {
     private var activation: Task<Void, Never>?
     private var subscriptions = Set<AnyCancellable>()
 
+    static func owns(_ tag: MenuBarItemTag) -> Bool {
+        tag.isThawOwnedNamespace && tag.title == autosaveName
+    }
+
     func start(with appState: AppState) {
         guard self.appState == nil, let controller = appState.menuBarManager.runtimeSectionController else { return }
         self.appState = appState
@@ -56,7 +60,15 @@ final class CompactSystemControls: NSObject {
             .merge(with: NotificationCenter.default.publisher(for: .NSSystemTimeZoneDidChange))
             .merge(with: NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.didWakeNotification))
             .receive(on: DispatchQueue.main)
-            .sink { [weak self] _ in self?.updateClock() }
+            .sink { [weak self] _ in
+                guard let self, minuteTimer != nil else { return }
+                updateClock()
+            }
+            .store(in: &subscriptions)
+
+        // MenuBarAgent can leave a stale icon when its owning app quits.
+        NotificationCenter.default.publisher(for: NSApplication.willTerminateNotification)
+            .sink { [weak self] _ in self?.removeStatusItem() }
             .store(in: &subscriptions)
     }
 
@@ -65,8 +77,7 @@ final class CompactSystemControls: NSObject {
         let settings = appState.settings.layout
         let controller = appState.menuBarManager.sectionController
         guard settings.enableCompactSystemControls,
-              settings.enableExperimentalSystemItemHiding,
-              controller.isHidingAvailable
+              settings.enableExperimentalSystemItemHiding
         else {
             removeStatusItem()
             return
@@ -76,21 +87,28 @@ final class CompactSystemControls: NSObject {
         // place while the shared activation path hands concealment back.
         guard activation == nil else { return }
         let originals = CompactSystemControl.originals(in: appState.itemManager.managedItems)
-        guard controller.isRestrictionApplied,
+        guard controller.isHidingAvailable,
+              controller.isRestrictionApplied,
               CompactSystemControl.allCases.allSatisfy({ control in
                   guard let item = originals[control] else { return false }
                   return controller.authoredSection(for: item.uniqueIdentifier) != .visible
                       && controller.isEffectivelyConcealed(item)
               })
         else {
-            removeStatusItem()
+            collapseStatusItem()
             return
         }
 
-        guard statusItem == nil else { return }
+        if let statusItem {
+            guard minuteTimer == nil else { return }
+            statusItem.length = NSStatusItem.variableLength
+            updateClock()
+            return
+        }
         let title = Self.autosaveName
         let tag = MenuBarItemTag(namespace: .thaw, title: title)
         appState.itemManager.knownItemIdentifiers.insert(tag.tagIdentifier)
+        ControlItemDefaults.restoreVisibilityIfNeeded(autosaveName: title)
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         item.autosaveName = title
         item.button?.setAccessibilityIdentifier(title)
@@ -106,6 +124,15 @@ final class CompactSystemControls: NSObject {
         item.isVisible = true
         statusItem = item
         updateClock()
+    }
+
+    /// Keep the slot while a revealed section shows the originals again.
+    private func collapseStatusItem() {
+        guard let statusItem, minuteTimer != nil else { return }
+        statusItem.length = OwnStatusItemSpacing.collapsedDividerLength
+        statusItem.button?.image = nil
+        minuteTimer?.invalidate()
+        minuteTimer = nil
     }
 
     private func removeStatusItem() {
