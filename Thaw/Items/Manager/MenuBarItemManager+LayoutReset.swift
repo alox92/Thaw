@@ -309,8 +309,8 @@ extension MenuBarItemManager {
         let isBarSettled = controller.revealedSection == nil
             && !barSettling.isRevealTransitionActive
         let parkedWidths = !isBarSettled ? [] : visibleLive
-            .filter { [screens = BarAxis.liveDisplayBounds()] item in
-                NotShownOnBar.isLeftOffTheBar(item, among: visibleLive, screens: screens)
+            .filter { [screens = BarAxis.liveDisplayBounds(), drawnEntries = MenuBarItemAXProvider.recentDrawnBarEntries] item in
+                NotShownOnBar.isLeftOffTheBar(item, among: visibleLive, screens: screens, drawnEntries: drawnEntries)
                     && !ItemConcealment.isConcealed(item.uniqueIdentifier, in: overflowIdentifiers)
                     && !ItemConcealment.isConcealed(item.uniqueIdentifier, in: concealedIdentifiers)
             }

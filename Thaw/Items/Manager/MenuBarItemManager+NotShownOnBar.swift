@@ -16,10 +16,10 @@ extension MenuBarItemManager {
         let visible = itemCache.managedItems(for: .visible)
         // Visible peers only: concealed items report parked frames on the
         // Thaw icon's seat. The Thaw icon itself is a visible item.
-        let peers = visible
+        let drawnEntries = MenuBarItemAXProvider.recentDrawnBarEntries
         let screens = BarAxis.liveDisplayBounds()
         var streaks = [MenuBarItemTag: Int]()
-        for item in visible where NotShownOnBar.looksNotShown(item, among: peers, screens: screens) {
+        for item in visible where NotShownOnBar.looksNotShown(item, among: visible, screens: screens, drawnEntries: drawnEntries) {
             streaks[item.tag] = (notShownStreaks[item.tag] ?? 0) + 1
         }
         notShownStreaks = streaks

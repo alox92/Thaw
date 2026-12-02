@@ -427,9 +427,6 @@ nonisolated enum MenuBarItemAXProvider {
         )
     }
 
-    /// How old a drawn read may be when the walk starts and still count as this pass's.
-    private static let drawnReadAge = Duration.seconds(2)
-
     /// Records the owners whose empty answer waited on the drawn read, reusing the plan's read when
     /// it is recent. Subprocess walks add the confirmed owners through confirmedDrawnOnlyItems(besides:).
     ///
@@ -710,9 +707,6 @@ nonisolated enum MenuBarItemAXProvider {
 
     /// See InventoryWalkPlan.
     private static let fullWalks = FullWalkLedger()
-
-    /// The read of MenuBarAgent's window each plan is made from.
-    private static let drawnBar = DrawnBarLedger()
 
     /// See DrawnOnlyItems.
     private static let drawnOnly = DrawnOnlyInventory()

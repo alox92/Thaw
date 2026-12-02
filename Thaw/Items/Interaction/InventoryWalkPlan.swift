@@ -87,3 +87,16 @@ nonisolated final class DrawnBarLedger: Sendable {
         }
     }
 }
+
+nonisolated extension MenuBarItemAXProvider {
+    /// The read of MenuBarAgent's window each plan is made from.
+    static let drawnBar = DrawnBarLedger()
+
+    /// How old a drawn read may be when the walk starts and still count as this pass's.
+    static let drawnReadAge = Duration.seconds(2)
+
+    /// A recent settled snapshot without another AX request.
+    static var recentDrawnBarEntries: [MenuBarAgentWindow.Entry]? {
+        drawnBar.reading(since: .now - drawnReadAge)?.entries
+    }
+}

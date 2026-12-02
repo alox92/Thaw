@@ -24,6 +24,10 @@ the items under New and Fixed.
 
 ## [Unreleased]
 
+### Fixed
+
+- The Thaw Bar's overflow list leaves out icons macOS still draws when another item's reported position overlaps them. ([#1722](https://github.com/thaw-app/Thaw/issues/1722))
+
 ## [3.0.0-rc.1] - 2026-12-03
 
 **macOS 27 only · Build 130**

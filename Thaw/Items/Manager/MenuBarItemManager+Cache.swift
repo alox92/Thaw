@@ -156,11 +156,10 @@ extension MenuBarItemManager {
             }
 
             guard itemCache != context.cache else {
+                refreshItemsNotShownOnBar()
                 if Self.unchangedCacheOwesDeferredWork(observationOnly: observationOnly, awaitsFullScan: publishedCacheAwaitsFullScan) {
                     MenuBarItemManager.diagLog.debug("Menu bar item cache unchanged; running the work a partial scan left to this one")
                     finishPublishedCache(context, running: running)
-                } else {
-                    MenuBarItemManager.diagLog.debug("Menu bar item cache unchanged; leaving the published cache alone")
                 }
                 return
             }
