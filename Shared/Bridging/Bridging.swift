@@ -633,6 +633,23 @@ nonisolated extension Bridging {
 // MARK: - ScreenCaptureKit Window Capture
 
 nonisolated extension Bridging {
+    /// The active Space is a fallback only for the display that owns the active menu bar.
+    /// On macOS 26 the per-display request can stop answering during a Space switch.
+    static func isMenuBarCaptureInFullscreenSpace(
+        on displayID: CGDirectDisplayID,
+        currentSpace: (CGDirectDisplayID) -> CGSSpaceID? = getCurrentSpaceID(for:),
+        activeMenuBarDisplay: () -> CGDirectDisplayID? = getActiveMenuBarDisplayID,
+        activeSpace: () -> CGSSpaceID = getActiveSpaceID,
+        isFullscreen: (CGSSpaceID) -> Bool = isSpaceFullscreen
+    ) -> Bool {
+        if let space = currentSpace(displayID), space > 0 {
+            return isFullscreen(space)
+        }
+        guard activeMenuBarDisplay() == displayID else { return false }
+        let space = activeSpace()
+        return space > 0 && isFullscreen(space)
+    }
+
     /// Captures a composite image of an array of windows using ScreenCaptureKit.
     ///
     /// Leak-free replacement for captureWindowsImage when the union bounds fit
@@ -651,6 +668,7 @@ nonisolated extension Bridging {
         screenBounds: CGRect? = nil,
         options: CGWindowImageOption = []
     ) async -> CGImage? {
+        guard !Task.isCancelled else { return nil }
         guard !windowIDs.isEmpty else {
             diagLog.warning("captureWindowsImageSCK: empty windowIDs")
             return nil
@@ -777,6 +795,9 @@ nonisolated extension Bridging {
         )
         configuration.width = Int((effectiveBounds.width * scale).rounded())
         configuration.height = Int((effectiveBounds.height * scale).rounded())
+
+        // The Space may have changed while ScreenCaptureKit was resolving the windows.
+        guard !Task.isCancelled, !isMenuBarCaptureInFullscreenSpace(on: display.displayID) else { return nil }
 
         do {
             let image = try await SCScreenshotManager.captureImage(

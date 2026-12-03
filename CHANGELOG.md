@@ -27,6 +27,7 @@ the items under New and Fixed.
 ### Fixed
 
 - **The Thaw Bar shows your hidden items again on macOS 15 while Always Hidden is off.**
+- **Thaw skips automatic menu bar screenshots on displays showing a full-screen app,** avoiding unnecessary screen recording indicators. ([#1338](https://github.com/thaw-app/Thaw/issues/1338))
 
 ## [2.2.0-rc] - 2026-11-26
 
