@@ -32,6 +32,24 @@ struct AppLaunchSettleTests {
     func prefixIsNotAMatch() {
         #expect(MenuBarItemManager.launchSettle(bundleID: "com.example.track", knownIdentifiers: Self.known) == nil)
     }
+
+    @Test("A missing concealed item is read again even when a sibling is already cached")
+    func missingConcealedItemNeedsCacheRefresh() {
+        #expect(MenuBarItemManager.needsConcealedLaunchRefresh(
+            launchedBundles: ["com.example.tracked", "com.example.last-to-launch"],
+            concealedIdentifiers: ["com.example.tracked:Item-0", "com.example.tracked:Item-1"],
+            cachedIdentifiers: ["com.example.tracked:Item-0"]
+        ))
+    }
+
+    @Test("The window-list gate still applies once the launched app's concealed items are cached")
+    func restoredOrUnrelatedItemsNeedNoExtraRefresh() {
+        #expect(!MenuBarItemManager.needsConcealedLaunchRefresh(
+            launchedBundles: ["com.example.tracked"],
+            concealedIdentifiers: ["com.example.tracked:Item-0", "com.example.tracked.helper:Item-0"],
+            cachedIdentifiers: ["com.example.tracked:Item-0"]
+        ))
+    }
 }
 
 /// A partial scan publishes the cache but leaves the saved-order mirror and overflow balancing to a

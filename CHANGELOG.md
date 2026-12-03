@@ -24,6 +24,10 @@ the items under New and Fixed.
 
 ## [Unreleased]
 
+### Fixed
+
+- The Thaw Bar checks again for missing hidden icons after their apps launch, even when macOS leaves the visible menu bar unchanged. ([#1767](https://github.com/thaw-app/Thaw/issues/1767))
+
 ## [3.0.0-rc.1] - 2026-12-03
 
 **macOS 27 only · Build 130**

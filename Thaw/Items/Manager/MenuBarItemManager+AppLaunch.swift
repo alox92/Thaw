@@ -15,6 +15,7 @@ extension MenuBarItemManager {
     func watchAppLaunchesAndExits() -> AnyCancellable {
         let (launches, launched) = AsyncStream<Void>.makeStream()
         let (exits, exited) = AsyncStream<Void>.makeStream()
+        var launchedBundles = Set<String>()
         let watch = RunningApplicationsWatch { [weak self] change in
             for app in change.terminated {
                 // At once, so a relaunch re-reads the icon and Layout drops the rows without waiting.
@@ -24,14 +25,18 @@ extension MenuBarItemManager {
             // Noted as they arrive: the refresh is debounced, and keeping only the last launch of a
             // burst lost a tracked relaunch that an unrelated app followed within the second.
             for app in change.launched {
-                self?.noteAppLaunched(bundleID: app.bundleIdentifier, processIdentifier: app.processIdentifier)
+                let bundleID = app.bundleIdentifier
+                if let bundleID { launchedBundles.insert(bundleID) }
+                self?.noteAppLaunched(bundleID: bundleID, processIdentifier: app.processIdentifier)
             }
             if !change.launched.isEmpty { launched.yield() }
             if !change.terminated.isEmpty { exited.yield() }
         }
         let launchTask = Task { @MainActor [weak self] in
             for await _ in launches.debounce(for: .seconds(1)) {
-                await self?.refreshForLaunchedApps()
+                let bundles = launchedBundles
+                launchedBundles.removeAll()
+                await self?.refreshForLaunchedApps(bundles)
             }
         }
         let exitTask = Task { @MainActor [weak self] in
@@ -73,20 +78,38 @@ extension MenuBarItemManager {
                 barSettling.note(settle)
             }
         }
-        Task { [weak self] in await self?.refreshForLaunchedApps() }
+        Task { [weak self] in await self?.refreshForLaunchedApps(bundleIDs) }
     }
 
-    /// Rescans for the items of launched apps now, and again at +2.5 s and +5 s.
-    func refreshForLaunchedApps() async {
+    /// Rescans for the items of launched apps, with two follow-ups for late registration.
+    func refreshForLaunchedApps(_ bundleIDs: Set<String>) async {
+        guard !Task.isCancelled else { return }
         Self.diagLog.debug("Refreshing cache for potential new items after app launches")
         await cacheItemsRegardless()
-        // Many apps register their status item more than a second after they start. The window-list
-        // gate is dropped first: an item published only as an AXExtrasMenuBar child adds no window.
         for _ in 0 ..< 2 {
             try? await Task.sleep(for: .seconds(2.5))
-            periodicWindowListSignature = nil
-            await cacheItemsIfNeeded()
+            guard !Task.isCancelled else { return }
+            if let sectionController, Self.needsConcealedLaunchRefresh(
+                launchedBundles: bundleIDs,
+                concealedIdentifiers: sectionController.effectivelyConcealedIdentifiers,
+                cachedIdentifiers: Set(managedItemTags.map(\.tagIdentifier))
+            ) {
+                // The process table can now restore a concealed item the AX inventory cannot see.
+                await cacheItemsRegardless()
+            } else {
+                // An AX-only item can register without adding a window.
+                periodicWindowListSignature = nil
+                await cacheItemsIfNeeded()
+            }
         }
+    }
+
+    /// A concealed item missing from the cache can come back with its process, with identical live bar geometry.
+    static nonisolated func needsConcealedLaunchRefresh(
+        launchedBundles: Set<String>, concealedIdentifiers: Set<String>, cachedIdentifiers: Set<String>
+    ) -> Bool {
+        let missing = concealedIdentifiers.subtracting(cachedIdentifiers)
+        return launchedBundles.contains { tracksMenuBarItem(bundleID: $0, in: missing) }
     }
 
     /// The settle a launch starts. A tracked app's item is about to re-register, and the move pass waits on
