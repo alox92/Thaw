@@ -11,6 +11,11 @@ bundle="$parent.module.$module"
 scheme=${bundle:l}
 rm -rf "$app"
 mkdir -p "$app/Contents/MacOS"
+localizations="${0:A:h}/../packages/$executable/Resources"
+if [[ -d "$localizations" ]]; then
+    mkdir -p "$app/Contents/Resources"
+    cp -R "$localizations/." "$app/Contents/Resources/"
+fi
 cp "$exe" "$app/Contents/MacOS/$executable"
 # A module shares the frameworks Xcode puts in Thaw's own Frameworks folder,
 # five levels up from its executable, and has no rpath of its own to find them.
@@ -22,6 +27,7 @@ cat > "$app/Contents/Info.plist" <<PLIST
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+  <key>CFBundleDevelopmentRegion</key><string>en</string>
   <key>CFBundleExecutable</key><string>$executable</string>
   <key>CFBundleIdentifier</key><string>$bundle</string>
   <key>CFBundleName</key><string>$name</string>
