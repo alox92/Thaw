@@ -135,11 +135,11 @@ struct LayoutBarWrapTests {
         return (elapsed, bar.container.flow.rowCount)
     }
 
-    @Test("The bar in SwiftUI grows as items arrive, at the width it is given")
-    func hostedHeight() async throws {
+    @Test("A hosted bar grows for wrapped rows and keeps a fixed height when scrolling", arguments: [false, true])
+    func hostedHeight(wrapsRows: Bool) async throws {
         let world = World()
         world.seat((0 ..< 4).map { World.item("Hosted\($0)") }, in: .visible)
-        let bar = LayoutBar(imageCache: world.appState.imageCache, section: .visible, chrome: .bare, wrapsRows: true)
+        let bar = LayoutBar(imageCache: world.appState.imageCache, section: .visible, chrome: .bare, wrapsRows: wrapsRows)
             .frame(width: 300)
             .environment(world.appState)
         let host = NSHostingView(rootView: bar)
@@ -153,7 +153,11 @@ struct LayoutBarWrapTests {
         world.seat((0 ..< 60).map { World.item("Hosted\($0)") }, in: .visible)
         try await Task.sleep(for: .milliseconds(100))
         host.layoutSubtreeIfNeeded()
-        #expect(host.fittingSize.height > short, "the bar asks for its new rows")
+        if wrapsRows {
+            #expect(host.fittingSize.height > short)
+        } else {
+            #expect(host.fittingSize.height == short)
+        }
     }
 
     @Test("The bars' pane fits the bars, up to its share of the window")

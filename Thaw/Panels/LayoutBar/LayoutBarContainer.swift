@@ -412,11 +412,11 @@ final class LayoutBarContainer: NSView {
             )
         }
 
-        let heightChanged = sizePins.height.constant != flow.height
-        sizePins.width.constant = rowWidth ?? flow.contentWidth
-        sizePins.height.constant = flow.height
-        if heightChanged {
-            enclosingScrollView?.invalidateIntrinsicContentSize()
+        let width = rowWidth ?? flow.contentWidth
+        if sizePins.width.constant != width { sizePins.width.constant = width }
+        if sizePins.height.constant != flow.height {
+            sizePins.height.constant = flow.height
+            (enclosingScrollView as? LayoutBarScrollView)?.rowHeightDidChange()
         }
 
         // Grips and cluster chrome are both read off the frames the sweep just

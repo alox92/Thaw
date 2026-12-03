@@ -10,6 +10,7 @@ import Cocoa
 
 final class LayoutBarScrollView: NSScrollView {
     private let paddingView: LayoutBarPaddingView
+    private var hasPendingHeightInvalidation = false
 
     /// The pane's selection, shared by every section's bar.
     let selection: LayoutSelectionModel?
@@ -103,6 +104,17 @@ final class LayoutBarScrollView: NSScrollView {
     override var intrinsicContentSize: NSSize {
         guard paddingView.wrapsRows else { return super.intrinsicContentSize }
         return NSSize(width: NSView.noIntrinsicMetric, height: height(forWidth: bounds.width))
+    }
+
+    /// Only wrapping changes the height SwiftUI measures. Publish it after AppKit's layout pass finishes.
+    func rowHeightDidChange() {
+        guard paddingView.wrapsRows, !hasPendingHeightInvalidation else { return }
+        hasPendingHeightInvalidation = true
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            hasPendingHeightInvalidation = false
+            invalidateIntrinsicContentSize()
+        }
     }
 
     /// The single-row bar's height, which a wrapped bar of one row keeps.

@@ -24,6 +24,10 @@ the items under New and Fixed.
 
 ## [Unreleased]
 
+### Fixed
+
+- The Layout editor avoids unnecessary resizing when you move items between sections. ([#1367](https://github.com/thaw-app/Thaw/issues/1367#issuecomment-7374957770))
+
 ## [3.0.0-rc.1] - 2026-12-03
 
 **macOS 27 only · Build 130**
