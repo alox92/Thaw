@@ -50,99 +50,42 @@ struct ThawBarContentView: View {
         self.section = section
     }
 
-    private var configuration: MenuBarAppearanceConfigurationV2 {
-        appState.appearanceManager.configuration
-    }
-
-    private var thawBarAppearance: ResolvedThawBarAppearance {
-        configuration.resolvedThawBarAppearance
-    }
-
-    private var displaySettings: DisplaySettingsManager {
-        appState.settings.displaySettings
-    }
-
-    private var layout: ThawBarLayout {
-        displaySettings.configuration(for: screen.displayID).thawBarLayout
-    }
-
-    private var gridColumns: Int {
-        displaySettings.configuration(for: screen.displayID).gridColumns
-    }
-
-    private var itemSpacing: CGFloat {
-        itemSizing.itemSpacing(points: displaySettings.configuration(for: screen.displayID).thawBarItemSpacing)
-    }
-
-    private var horizontalPadding: CGFloat {
-        ThawSpacing.base
-    }
-
-    private var verticalPadding: CGFloat {
-        screen.hasNotch && thawBarAppearance.hasRoundedShape ? 2 : 0
-    }
-
-    var contentHeight: CGFloat {
+    private func metrics(appearance: MenuBarAppearanceConfigurationV2) -> ThawBarMetrics {
+        let display = appState.settings.displaySettings.configuration(for: screen.displayID)
         let menuBarHeight = screen.getMenuBarHeightEstimate()
-        if configuration.shapeKind != .noShape, configuration.isInset, screen.hasNotch {
-            return menuBarHeight - appState.appearanceManager.menuBarInsetAmount * 2
-        }
-        return menuBarHeight
-    }
-
-    var itemMaxHeight: CGFloat? {
-        // Preserve native icon height regardless of shape insets; the clip trims overflow.
-        let menuBarHeight = screen.getMenuBarHeightEstimate()
-        return menuBarHeight > 0 ? menuBarHeight : nil
-    }
-
-    /// Reuse resolved images for grid column widths instead of resolving twice.
-    private func columnWidths(
-        items: [MenuBarItem],
-        using images: [MenuBarItemTag: MenuBarItemDisplayImage]
-    ) -> [CGFloat] {
-        guard let maxHeight = itemMaxHeight, maxHeight > 0 else { return [] }
-        let rows = items.chunks(ofCount: gridColumns)
-        return (0 ..< gridColumns).map { col in
-            rows.compactMap { row in
-                guard let item = row.dropFirst(col).first, let image = images[item.tag] else { return nil }
-                return itemSizing.glyphSize(for: image).width
-            }.max() ?? 0
-        }
+        let sizing = ThawBarItemSize(
+            fittingHeight: menuBarHeight > 0 ? menuBarHeight : nil,
+            scale: display.thawBarItemScale,
+            displayScale: screen.backingScaleFactor,
+            trimsCapturePadding: display.thawBarTrimsItemMargins
+        )
+        let inset = appearance.shapeKind != .noShape && appearance.isInset && screen.hasNotch
+            ? appState.appearanceManager.menuBarInsetAmount : 0
+        return ThawBarMetrics(
+            layout: display.thawBarLayout,
+            gridColumns: display.gridColumns,
+            itemSizing: sizing,
+            itemSpacing: sizing.itemSpacing(points: display.thawBarItemSpacing),
+            contentHeight: menuBarHeight - inset * 2,
+            menuBarHeight: menuBarHeight
+        )
     }
 
     /// Cap vertical and grid content to keep the panel within the visible screen.
-    private var maxContentHeight: CGFloat {
-        let menuBarHeight = screen.getMenuBarHeightEstimate()
-        let available = (screen.frame.maxY - menuBarHeight) - screen.visibleFrame.minY
+    private func maxContentHeight(metrics: ThawBarMetrics, verticalPadding: CGFloat) -> CGFloat {
+        let available = (screen.frame.maxY - metrics.menuBarHeight) - screen.visibleFrame.minY
         let totalPadding: CGFloat = 10 + verticalPadding * 2
-        return max(available - totalPadding, contentHeight)
+        return max(available - totalPadding, metrics.contentHeight)
     }
 
-    private func totalContentHeight(items: [MenuBarItem]) -> CGFloat {
-        switch layout {
-        case .horizontal:
-            return contentHeight
-        case .vertical:
-            return CGFloat(items.count) * itemRowHeight
-        case .grid:
-            let rowCount = Int(ceil(Double(items.count) / Double(gridColumns)))
-            return CGFloat(rowCount) * itemRowHeight
-        }
-    }
-
-    private var clipShape: ThawBarBorderShape {
-        ThawBarBorderShape.thawBarClip(height: contentHeight, roundness: thawBarAppearance.cornerRoundness)
-    }
-
-    private func itemView(for item: MenuBarItem, image: MenuBarItemDisplayImage?, at index: Int) -> ThawBarItemView {
+    private func itemView(for entry: ThawBarEntry, image: MenuBarItemDisplayImage?, at index: Int, sizing: ThawBarItemSize) -> ThawBarItemView {
         ThawBarItemView(
             source: source,
             menuBarManager: menuBarManager,
-            entry: ThawBarEntry(item: item),
+            entry: entry,
             section: section,
             displayID: screen.displayID,
-            sizing: itemSizing,
+            sizing: sizing,
             tooltipDelay: appState.settings.visibility.tooltipDelay,
             displayImage: image,
             isKeyboardFocused: keyboardFocus.index == index,
@@ -151,55 +94,47 @@ struct ThawBarContentView: View {
         )
     }
 
-    /// Resolve each picture once by tag, shared by layout measurement and drawing.
-    private func resolvedImages(items: [MenuBarItem]) -> [MenuBarItemTag: MenuBarItemDisplayImage] {
-        items.reduce(into: [MenuBarItemTag: MenuBarItemDisplayImage]()) { images, item in
-            images[item.tag] = source.picture(for: ThawBarEntry(item: item))
-        }
-    }
-
     var body: some View {
-        // Pictures are keyed by item tag, so the layout works with the entries' items.
-        let items = source.entries(on: screen.displayID).map(\.item)
+        let configuration = appState.appearanceManager.configuration
+        let appearance = configuration.resolvedThawBarAppearance
+        let metrics = metrics(appearance: configuration)
+        let verticalPadding: CGFloat = screen.hasNotch && appearance.hasRoundedShape ? 2 : 0
+        let entries = source.entries(on: screen.displayID)
+        let height = metrics.layout == .horizontal ? metrics.contentHeight
+            : min(metrics.height(forItemCount: entries.count), maxContentHeight(metrics: metrics, verticalPadding: verticalPadding))
         ZStack {
             ThawBarChrome(
                 colorManager: colorManager,
                 menuBarManager: menuBarManager,
                 screen: screen,
-                appearance: thawBarAppearance,
+                appearance: appearance,
                 overridesMenuBar: configuration.thawBarAppearance.overridesMenuBar,
-                shape: clipShape
+                shape: .thawBarClip(height: metrics.contentHeight, roundness: appearance.cornerRoundness)
             ) {
-                Group {
-                    if layout == .horizontal {
-                        content(items: items).frame(height: contentHeight)
-                    } else {
-                        content(items: items)
-                            .frame(height: min(totalContentHeight(items: items), maxContentHeight))
-                    }
-                }
-                .padding(.horizontal, horizontalPadding)
-                .padding(.vertical, verticalPadding)
+                content(entries: entries, metrics: metrics)
+                    .frame(height: height)
+                    .padding(.horizontal, ThawSpacing.base)
+                    .padding(.vertical, verticalPadding)
             }
 
-            if thawBarAppearance.hasBorder {
+            if appearance.hasBorder {
                 // Trace the clip; omit the square-corner top edge to avoid the display's rounded-corner clipping.
                 ThawBarBorderShape.thawBarBorder(
-                    height: contentHeight,
-                    roundness: thawBarAppearance.cornerRoundness,
-                    borderWidth: CGFloat(thawBarAppearance.borderWidth)
+                    height: metrics.contentHeight,
+                    roundness: appearance.cornerRoundness,
+                    borderWidth: CGFloat(appearance.borderWidth)
                 )
-                .stroke(lineWidth: CGFloat(thawBarAppearance.borderWidth))
-                .foregroundStyle(Color(cgColor: thawBarAppearance.borderColor))
+                .stroke(lineWidth: CGFloat(appearance.borderWidth))
+                .foregroundStyle(Color(cgColor: appearance.borderColor))
             }
         }
         // The 5pt inset is what makes this read as a floating bar.
         .padding(5)
         // The panel supplies the shadow; another here enters its alpha mask and adds a second contour.
         .frame(maxWidth: screen.frame.width)
-        .fixedSize(horizontal: true, vertical: layout == .horizontal)
+        .fixedSize(horizontal: true, vertical: metrics.layout == .horizontal)
         // Keep keyboard focus in range and map arrows to the current layout.
-        .onChange(of: KeyboardLayoutKey(count: items.count, layout: layout, columns: gridColumns), initial: true) { _, key in
+        .onChange(of: KeyboardLayoutKey(count: entries.count, layout: metrics.layout, columns: metrics.gridColumns), initial: true) { _, key in
             let arrangement: ThawBarKeyboardFocus.Arrangement = switch key.layout {
             case .horizontal: .row
             case .vertical: .column
@@ -207,7 +142,7 @@ struct ThawBarContentView: View {
             }
             keyboardFocus.update(itemCount: key.count, arrangement: arrangement)
         }
-        .onChange(of: thawBarAppearance, initial: true) { _, appearance in
+        .onChange(of: appearance, initial: true) { _, appearance in
             menuBarManager.thawBarPanelIfCreated?.hasShadow = appearance.hasShadow || appearance.backgroundHasShadow
             menuBarManager.thawBarPanelIfCreated?.invalidateShadow()
         }
@@ -217,11 +152,11 @@ struct ThawBarContentView: View {
             displayID=\(screen.displayID) \
             backingScaleFactor=\(Double(screen.backingScaleFactor)) \
             hasNotch=\(screen.hasNotch) \
-            contentHeight=\(Double(contentHeight)) \
-            itemMaxHeight=\(Double(itemMaxHeight ?? 0)) itemScale=\(Double(itemSizing.scale)) \
-            menuBarHeight=\(Double(screen.getMenuBarHeightEstimate())) \
-            layout=\(String(describing: layout)) \
-            items=\(items.count) \
+            contentHeight=\(Double(metrics.contentHeight)) \
+            itemMaxHeight=\(Double(metrics.itemSizing.fittingHeight ?? 0)) itemScale=\(Double(metrics.itemSizing.scale)) \
+            menuBarHeight=\(Double(metrics.menuBarHeight)) \
+            layout=\(String(describing: metrics.layout)) \
+            items=\(entries.count) \
             section=\(section.logString)
             """)
         }
@@ -274,43 +209,46 @@ struct ThawBarContentView: View {
         .thawRowHover()
     }
 
-    @ViewBuilder
-    private func content(items: [MenuBarItem]) -> some View {
-        // App-icon fallbacks keep the bar usable with Accessibility alone, without a screen-recording gate.
-        if section == .alwaysHidden || section == .hidden, items.isEmpty {
-            HStack {
-                if cacheGracePeriodActive {
-                    loadingRow
-                } else {
-                    Text(section == .alwaysHidden
-                        ? "Nothing in Always Hidden yet."
-                        : "Nothing in Hidden yet.")
-                        .transition(.opacity)
-                    Button {
-                        openLayoutEditor()
-                    } label: {
-                        // Use an underline instead of link blue for wallpaper contrast, as in failureRow.
-                        Text("Open Layout")
-                            .underline()
-                            .padding(.horizontal, ThawSpacing.tight)
-                            .padding(.vertical, ThawSpacing.hairline)
-                    }
-                    .buttonStyle(.plain)
-                    .thawRowHover()
+    private var emptySection: some View {
+        HStack {
+            if cacheGracePeriodActive {
+                loadingRow
+            } else {
+                Text(section == .alwaysHidden
+                    ? "Nothing in Always Hidden yet."
+                    : "Nothing in Hidden yet.")
+                    .transition(.opacity)
+                Button {
+                    openLayoutEditor()
+                } label: {
+                    // Use an underline for wallpaper contrast, as in failureRow.
+                    Text("Open Layout")
+                        .underline()
+                        .padding(.horizontal, ThawSpacing.tight)
+                        .padding(.vertical, ThawSpacing.hairline)
                 }
+                .buttonStyle(.plain)
+                .thawRowHover()
             }
-            .thawAnimation(ThawMotion.quick, value: cacheGracePeriodActive)
-            .padding(.horizontal, ThawSpacing.row)
-            .onChange(of: cacheGracePeriodActive) {
-                Self.diagLog.debug("ThawBar content: grace period changed to \(self.cacheGracePeriodActive) for section \(self.section.logString), items still empty: \(items.isEmpty)")
-            }
-            .onChange(of: loadingTimedOut) {
-                // Empty sections are not stalled loads; the timeout is diagnostic only here.
-                Self.diagLog.debug("ThawBar content: loading timeout changed to \(self.loadingTimedOut) for section \(self.section.logString), items still empty: \(items.isEmpty)")
-            }
-            .onAppear {
-                Self.diagLog.debug("ThawBar content: showing '\(self.cacheGracePeriodActive ? "Loading…" : "No items")' for section \(self.section.logString) (grace period active: \(self.cacheGracePeriodActive))")
-            }
+        }
+        .thawAnimation(ThawMotion.quick, value: cacheGracePeriodActive)
+        .padding(.horizontal, ThawSpacing.row)
+        .onChange(of: cacheGracePeriodActive) {
+            Self.diagLog.debug("ThawBar content: grace period changed to \(self.cacheGracePeriodActive) for empty section \(self.section.logString)")
+        }
+        .onChange(of: loadingTimedOut) {
+            Self.diagLog.debug("ThawBar content: loading timeout changed to \(self.loadingTimedOut) for empty section \(self.section.logString)")
+        }
+        .onAppear {
+            Self.diagLog.debug("ThawBar content: showing '\(self.cacheGracePeriodActive ? "Loading…" : "No items")' for section \(self.section.logString) (grace period active: \(self.cacheGracePeriodActive))")
+        }
+    }
+
+    @ViewBuilder
+    private func content(entries: [ThawBarEntry], metrics: ThawBarMetrics) -> some View {
+        // App-icon fallbacks keep the bar usable with Accessibility alone, without a screen-recording gate.
+        if section == .alwaysHidden || section == .hidden, entries.isEmpty {
+            emptySection
         } else if !source.hasFoundItems {
             HStack {
                 if loadingTimedOut {
@@ -343,66 +281,59 @@ struct ThawBarContentView: View {
                 Self.diagLog.warning("ThawBar content: hasNoRenderableItems timeout changed to \(self.loadingTimedOut) for section \(self.section.logString)")
             }
             .onAppear {
-                Self.diagLog.warning("ThawBar content: showing '\(self.cacheGracePeriodActive ? "Loading…" : "Unable to display")' for section \(self.section.logString), the source can't show pictures (grace period active: \(self.cacheGracePeriodActive), loadingTimedOut: \(self.loadingTimedOut), items in section: \(items.count))")
+                Self.diagLog.warning("ThawBar content: showing '\(self.cacheGracePeriodActive ? "Loading…" : "Unable to display")' for section \(self.section.logString), the source can't show pictures (grace period active: \(self.cacheGracePeriodActive), loadingTimedOut: \(self.loadingTimedOut), items in section: \(entries.count))")
             }
         } else {
-            let images = resolvedImages(items: items)
-            Group {
-                switch layout {
-                case .horizontal:
-                    ScrollView(.horizontal) {
-                        HStack(spacing: itemSpacing) {
-                            ForEach(Array(items.enumerated()), id: \.element.uniqueIdentifier) { index, item in
-                                itemView(for: item, image: images[item.tag], at: index)
-                            }
-                        }
-                        .frame(height: contentHeight)
-                    }
-                    .environment(\.isScrollEnabled, frame.width == screen.frame.width)
-                    .defaultScrollAnchor(.trailing)
+            arrangedEntries(entries, metrics: metrics)
+        }
+    }
 
-                case .vertical:
-                    ScrollView(.vertical) {
-                        VStack(spacing: itemSpacing) {
-                            ForEach(Array(items.enumerated()), id: \.element.uniqueIdentifier) { index, item in
-                                itemView(for: item, image: images[item.tag], at: index)
-                            }
+    private func arrangedEntries(_ entries: [ThawBarEntry], metrics: ThawBarMetrics) -> some View {
+        let pictures = entries.map { source.picture(for: $0) }
+        return Group {
+            switch metrics.layout {
+            case .horizontal:
+                ScrollView(.horizontal) {
+                    HStack(spacing: metrics.itemSpacing) {
+                        ForEach(Array(entries.enumerated()), id: \.element.id) { index, entry in
+                            itemView(for: entry, image: pictures[index], at: index, sizing: metrics.itemSizing)
                         }
                     }
+                    .frame(height: metrics.contentHeight)
+                }
+                .environment(\.isScrollEnabled, frame.width == screen.frame.width)
+                .defaultScrollAnchor(.trailing)
 
-                case .grid:
-                    let columnWidths = self.columnWidths(items: items, using: images)
-                    ScrollView(.vertical) {
-                        VStack(spacing: 0) {
-                            let rows = items.chunks(ofCount: gridColumns)
-                            ForEach(Array(rows.enumerated()), id: \.element.first?.uniqueIdentifier) { rowIndex, rowItems in
-                                HStack(spacing: itemSpacing) {
-                                    ForEach(Array(rowItems.enumerated()), id: \.element.uniqueIdentifier) { colIndex, item in
-                                        if rows.count > 1 {
-                                            itemView(for: item, image: images[item.tag], at: rowIndex * gridColumns + colIndex)
-                                                .frame(width: columnWidths[colIndex], alignment: .center)
-                                        } else {
-                                            itemView(for: item, image: images[item.tag], at: rowIndex * gridColumns + colIndex)
-                                        }
-                                    }
-                                    // Pad partial rows only in multi-row grids to align with the columns above.
-                                    if rows.count > 1, rowItems.count < gridColumns {
-                                        ForEach(rowItems.count ..< gridColumns, id: \.self) { colIndex in
-                                            Color.clear
-                                                .frame(width: columnWidths[colIndex], height: itemRowHeight)
-                                        }
-                                    }
+            case .vertical:
+                ScrollView(.vertical) {
+                    VStack(spacing: metrics.itemSpacing) {
+                        ForEach(Array(entries.enumerated()), id: \.element.id) { index, entry in
+                            itemView(for: entry, image: pictures[index], at: index, sizing: metrics.itemSizing)
+                                .frame(height: metrics.rowHeight)
+                        }
+                    }
+                }
+
+            case .grid:
+                ScrollView(.vertical) {
+                    Grid(horizontalSpacing: metrics.itemSpacing, verticalSpacing: metrics.itemSpacing) {
+                        let rows = entries.chunks(ofCount: metrics.gridColumns)
+                        ForEach(Array(rows.enumerated()), id: \.element.first?.id) { rowIndex, row in
+                            GridRow {
+                                ForEach(Array(row.enumerated()), id: \.element.id) { columnIndex, entry in
+                                    let index = rowIndex * metrics.gridColumns + columnIndex
+                                    itemView(for: entry, image: pictures[index], at: index, sizing: metrics.itemSizing)
+                                        .frame(height: metrics.rowHeight)
                                 }
-                                .frame(height: itemRowHeight)
                             }
                         }
                     }
                 }
             }
-            .scrollIndicatorsFlash(trigger: scrollIndicatorsFlashTrigger)
-            .task {
-                scrollIndicatorsFlashTrigger += 1
-            }
+        }
+        .scrollIndicatorsFlash(trigger: scrollIndicatorsFlashTrigger)
+        .task {
+            scrollIndicatorsFlashTrigger += 1
         }
     }
 }

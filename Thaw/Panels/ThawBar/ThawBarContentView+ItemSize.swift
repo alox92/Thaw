@@ -28,23 +28,3 @@ extension ThawBarItemSize {
         return scaledGlyphSize(CGSize(width: intrinsic.width * fit, height: intrinsic.height * fit))
     }
 }
-
-/// Kept out of ThawBarContentView.swift, which is at its SwiftLint baseline length.
-extension ThawBarContentView {
-    /// The item size and trimming saved for this bar's display.
-    var itemSizing: ThawBarItemSize {
-        let configuration = appState.settings.displaySettings.configuration(for: screen.displayID)
-        return ThawBarItemSize(
-            fittingHeight: itemMaxHeight,
-            scale: configuration.thawBarItemScale,
-            displayScale: screen.backingScaleFactor,
-            trimsCapturePadding: configuration.thawBarTrimsItemMargins
-        )
-    }
-
-    /// One row's height in the vertical and grid arrangements. The horizontal bar
-    /// keeps the menu bar's height so it lines up under it.
-    var itemRowHeight: CGFloat {
-        itemSizing.rowHeight(fitting: contentHeight)
-    }
-}

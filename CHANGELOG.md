@@ -24,6 +24,14 @@ the items under New and Fixed.
 
 ## [Unreleased]
 
+### Changed
+
+- The Thaw Bar does less work when arranging and refreshing its icons.
+
+### Fixed
+
+- The Thaw Bar keeps its empty message visible in vertical and grid layouts. Rows reserve room for the selected spacing, and grid columns stay aligned as items change.
+
 ## [3.0.0-rc.1] - 2026-12-03
 
 **macOS 27 only · Build 130**

@@ -92,9 +92,12 @@ struct ThawBarContentViewTests {
         #expect(try render.pixels().contains { $0 != 0 }, "the bar draws its chrome and items")
     }
 
-    @Test("An empty hidden section says so once the loading grace period ends")
-    func emptySectionExplains() async throws {
+    @Test("An empty hidden section says so once the loading grace period ends in any layout", arguments: [
+        ThawBarLayout.horizontal, .vertical, .grid,
+    ])
+    func emptySectionExplains(layout: ThawBarLayout) async throws {
         let harness = try Harness()
+        try harness.use(layout)
         harness.world.seat([World.item("Alpha")], in: .visible)
         let render = harness.render(.alwaysHidden)
         let loading = try await settledPixels(of: render)

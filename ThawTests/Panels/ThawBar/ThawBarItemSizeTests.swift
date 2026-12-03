@@ -113,4 +113,21 @@ struct ThawBarItemSizeTests {
         #expect(!ThawBarItemSize(fittingHeight: 24).trimsCapturePadding)
         #expect(ThawBarItemSize(fittingHeight: 24, trimsCapturePadding: true).trimsCapturePadding)
     }
+
+    @Test("The panel leaves space for its empty message and includes the gaps between populated rows", arguments: [
+        (ThawBarLayout.horizontal, 5, CGFloat(32)),
+        (.vertical, 0, 32), (.vertical, 1, 36), (.vertical, 3, 120),
+        (.grid, 0, 32), (.grid, 2, 36), (.grid, 3, 78), (.grid, 5, 120),
+    ])
+    func heightIncludesRowGaps(layout: ThawBarLayout, count: Int, expected: CGFloat) {
+        let metrics = ThawBarMetrics(
+            layout: layout,
+            gridColumns: 2,
+            itemSizing: ThawBarItemSize(fittingHeight: 36),
+            itemSpacing: 6,
+            contentHeight: 32,
+            menuBarHeight: 36
+        )
+        #expect(metrics.height(forItemCount: count) == expected)
+    }
 }

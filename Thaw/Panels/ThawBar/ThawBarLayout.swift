@@ -54,3 +54,24 @@ enum ThawBarLayout: Int, CaseIterable, Codable, Identifiable {
         }
     }
 }
+
+/// A single measurement of the display and settings for one draw of the bar.
+nonisolated struct ThawBarMetrics {
+    let layout: ThawBarLayout
+    let gridColumns: Int
+    let itemSizing: ThawBarItemSize
+    let itemSpacing: CGFloat
+    let contentHeight: CGFloat
+    let menuBarHeight: CGFloat
+
+    var rowHeight: CGFloat {
+        itemSizing.rowHeight(fitting: menuBarHeight)
+    }
+
+    func height(forItemCount count: Int) -> CGFloat {
+        guard layout != .horizontal, count > 0 else { return contentHeight }
+        let columns = layout == .grid ? gridColumns : 1
+        let rows = (count - 1) / columns + 1
+        return CGFloat(rows) * rowHeight + CGFloat(rows - 1) * itemSpacing
+    }
+}
