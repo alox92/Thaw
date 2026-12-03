@@ -111,13 +111,14 @@ nonisolated struct AXBoundsCropper: Sendable {
         var pass = CapturePass()
         // Staged, not applied: the ledger is read-only until the pass commits.
         pass.forgivenTags = request.forgivenTags
-        let (reported, implausible) = AXCropRules.eligibleCandidates(
-            request.items, band: band, overflowBounds: overflow.bounds, screens: reader.displayBounds()
+        var seating = DrawnSeating(isOn: request.seatsOnDrawnBar, displayID: request.displayID)
+        // A phantom Accessibility frame can overlap the item that really owns the seat.
+        let seated = await seating.seat(request.items, using: reader, rejectingInto: &pass)
+        guard !screenIsLocked() else { return CapturePass() }
+        let (candidates, implausible) = AXCropRules.eligibleCandidates(
+            seated, band: band, overflowBounds: overflow.bounds, screens: reader.displayBounds()
         )
         pass.rejectImplausible(implausible, concealedIdentifiers: request.concealedIdentifiers)
-        var seating = DrawnSeating(isOn: request.seatsOnDrawnBar, displayID: request.displayID)
-        let candidates = await seating.seat(reported, using: reader, rejectingInto: &pass)
-        guard !screenIsLocked() else { return CapturePass() }
         guard !candidates.isEmpty else {
             // Says which test failed: no app-menu edge refuses every icon, a stale edge refuses those left of it.
             Self.diagLog.debug(

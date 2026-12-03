@@ -17,12 +17,25 @@ nonisolated extension AXCropRules {
         overflowBounds: [CGRect],
         screens: [CGRect]
     ) -> (eligible: [(item: MenuBarItem, bounds: CGRect)], implausible: [MenuBarItem]) {
-        let peers = candidates.map(\.item)
+        // A fresh read or a drawn seat can differ from the item's cached frame.
+        let peers = candidates.map { item, bounds in
+            guard bounds != item.bounds else { return item }
+            return MenuBarItem(
+                tag: item.tag,
+                windowID: item.windowID,
+                ownerPID: item.ownerPID,
+                sourcePID: item.sourcePID,
+                bounds: bounds,
+                title: item.title,
+                isOnScreen: item.isOnScreen
+            )
+        }
         var implausible = [MenuBarItem]()
-        let eligible = candidates.filter { item, bounds in
-            if hasUnusableCaptureGeometry(item, among: peers, screens: screens) {
+        let eligible = zip(candidates, peers).compactMap { candidate, framedItem -> (item: MenuBarItem, bounds: CGRect)? in
+            let (item, bounds) = candidate
+            if hasUnusableCaptureGeometry(framedItem, among: peers, screens: screens) {
                 diagLog.debug("axBoundsCapture: \(item.logString) frame is parked or phantom; keeping its prior capture")
-                return false
+                return nil
             }
             let overlapsOverflow = isContaminatedByNativeOverflow(bounds, overflowBounds: overflowBounds)
             let plausible = isPlausibleItemCaptureBounds(bounds)
@@ -34,7 +47,7 @@ nonisolated extension AXCropRules {
                 }
                 implausible.append(item)
             }
-            return plausible
+            return plausible ? candidate : nil
         }
         return (eligible, implausible)
     }

@@ -255,6 +255,21 @@ struct UnusableCaptureGeometryTests {
         #expect(!AXCropRules.hasUnusableCaptureGeometry(b, among: peers, screens: Self.screens))
     }
 
+    @Test("The overlap check uses the crop positions when the cache disagrees", arguments: [false, true])
+    func overlapCheckUsesCropPositions(positionsOverlap: Bool) {
+        let first = item("First", x: 800, windowID: 1)
+        let second = item("Second", x: positionsOverlap ? 850 : 800, windowID: 2)
+        let secondPosition = CGRect(x: positionsOverlap ? 800 : 850, y: 4, width: 24, height: 24)
+
+        let result = AXCropRules.eligibleCandidates(
+            [(first, first.bounds), (second, secondPosition)],
+            band: (Self.screens[0], 300), overflowBounds: [], screens: Self.screens
+        )
+
+        #expect(result.eligible.map(\.bounds) == (positionsOverlap ? [] : [first.bounds, secondPosition]))
+        #expect(result.implausible.isEmpty, "An overlap does not invalidate the last good picture")
+    }
+
     /// Assertion-reflow collateral parks at y≈1400 while the bar reshuffles;
     /// its frame is not on the bar band.
     @Test("a frame parked off the bar band is unusable")

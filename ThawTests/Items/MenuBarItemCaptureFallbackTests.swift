@@ -499,6 +499,32 @@ struct MenuBarItemCaptureFallbackTests {
         #expect(await reader.validatedBounds == [item.bounds], "The app is asked about the frame it reports")
     }
 
+    @Test("A shared reported frame does not discard the app actually drawn there", arguments: [false, true])
+    func sharedReportedFrameUsesDrawnOwnership(displacedAppIsDrawn: Bool) async throws {
+        let displaced = makeItem(title: "Setapp", windowID: 101, ownerPID: 999_992)
+        let neighbour = makeItem(title: "Neighbour", windowID: 102)
+        let drawn = displacedAppIsDrawn
+            ? Self.drawnInPlace + [MenuBarAgentWindow.Entry(ownerPID: displaced.ownerPID, frame: CGRect(x: 943, y: 0, width: 38, height: 33))]
+            : Self.drawnInPlace
+        let hosting = try CaptureFixture.barCapture(opaque: false, glyphXs: displacedAppIsDrawn ? [958, 1008] : [1008])
+        let reader = CaptureFixture(hosting: hosting, strip: nil, drawn: drawn)
+        let cropper = AXBoundsCropper(screenIsLocked: { false }, captureIsAllowed: { false })
+
+        let result = await cropper.crop(
+            .init(items: [(displaced, displaced.bounds), (neighbour, neighbour.bounds)], displayID: 42, seatsOnDrawnBar: true),
+            using: reader, skipping: Self.noLedger
+        )
+
+        #expect(result.captured[neighbour.tag] != nil)
+        if displacedAppIsDrawn {
+            let glyph = try #require(result.captured[displaced.tag])
+            #expect(MenuBarItemImageCache.inkBounds(of: glyph)?.minX == 8)
+        } else {
+            #expect(result.captured[displaced.tag] == nil)
+            #expect(result.invalidatedTags.isEmpty)
+        }
+    }
+
     @Test("An item drawn where it reports is cut there, and a pass that didn't ask never reads the drawn bar")
     func agreeingSeatChangesNothing() async throws {
         let item = makeItem()

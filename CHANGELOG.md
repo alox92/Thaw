@@ -24,6 +24,10 @@ the items under New and Fixed.
 
 ## [Unreleased]
 
+### Fixed
+
+- Use current icon positions for previews when menu bar items overlap, so a stale position does not hide a neighbouring icon or supply its picture. ([#1655](https://github.com/thaw-app/Thaw/issues/1655))
+
 ## [3.0.0-rc.1] - 2026-12-03
 
 **macOS 27 only · Build 130**
