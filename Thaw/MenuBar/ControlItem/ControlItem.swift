@@ -492,7 +492,7 @@ extension ControlItem {
         return block
     }
 
-    private func needsOffBandRecovery(_ frame: CGRect) -> Bool {
+    private func needsOffBandRecovery(_ frame: CGRect?) -> Bool {
         OffBandRecoveryRule.needsRecovery(frame, isThawIcon: identifier == .visible, showsIcon: configuration.showThawIcon)
     }
 
@@ -515,7 +515,7 @@ extension ControlItem {
 
     private func escalateIfStillOffBand() {
         // A missing window is not health: an item that is added and has none counts as off-band.
-        let frame = window?.frame ?? (isAddedToMenuBar ? CGRect.zero : nil)
+        let frame = statusItem.button?.window?.frame ?? (isAddedToMenuBar ? CGRect.zero : nil)
         guard let frame, needsOffBandRecovery(frame) else { return }
         let now = ContinuousClock.now
         if let last = lastOffBandEscalation, last.duration(to: now) < Self.offBandEscalationCooldown {
@@ -590,7 +590,7 @@ extension ControlItem {
     private func retryRepublishAfterCooldown() {
         // A missing window is not health: re-register if the item is added,
         // only keep watching if the user turned it off.
-        guard let frame = window?.frame else {
+        guard let frame = statusItem.button?.window?.frame else {
             if isAddedToMenuBar, notePlacementBlocked() != .deniedBySystem {
                 republishIfUnseated()
             }
@@ -1061,13 +1061,12 @@ extension ControlItem {
         if lastAppliedThawIconDisplayed == shouldShow, isAddedToMenuBar {
             return
         }
-        let wasTurnedOff = lastAppliedThawIconDisplayed == false
         lastAppliedThawIconDisplayed = shouldShow
 
         if shouldShow {
             updateStatusItem()
-            // The icon the user turns back on gets checked again, in case it doesn't land.
-            if wasTurnedOff {
+            // AppKit may never send a frame update for a window that fails to appear.
+            if needsOffBandRecovery(statusItem.button?.window?.frame) {
                 noteDegenerateFrame()
             }
         } else {

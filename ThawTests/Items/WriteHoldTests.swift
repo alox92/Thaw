@@ -125,6 +125,32 @@ struct StructuralNormalizationHoldsTests {
 /// The record of the cache's last bar read, which the settle and the structural pass both trust.
 @Suite("Bar read record")
 struct BarReadRecordTests {
+    @Test("Missing controls bypass the window-list gate only after the retry interval")
+    func missingControlsRetryAfterInterval() {
+        var record = BarReadRecord()
+        let start = ContinuousClock.now
+        #expect(!record.shouldRetryMissingControls(controlsMissing: true, now: start))
+        record.note(.init(hasFreshKnownInventory: true), at: start)
+
+        #expect(!record.shouldRetryMissingControls(controlsMissing: true, now: start + .seconds(14)))
+        #expect(record.shouldRetryMissingControls(controlsMissing: true, now: start + .seconds(15)))
+        #expect(!record.shouldRetryMissingControls(controlsMissing: false, now: start + .seconds(60)))
+    }
+
+    @Test("An actual scan restarts the delay, even if it missed some items")
+    func rescanRestartsDelay() {
+        var record = BarReadRecord()
+        let first = ContinuousClock.now
+        let retry = first + .seconds(15)
+        record.note(.init(hasFreshKnownInventory: true), at: first)
+        record.note(nil, at: retry)
+        #expect(record.shouldRetryMissingControls(controlsMissing: true, now: retry))
+
+        record.note(.init(hasFreshKnownInventory: false), at: retry)
+        #expect(!record.shouldRetryMissingControls(controlsMissing: true, now: retry))
+        #expect(record.shouldRetryMissingControls(controlsMissing: true, now: retry + .seconds(15)))
+    }
+
     @Test("A read that missed only a hung app whose items are known is steady for the settle, not complete for a write")
     func hungAppReadIsSteadyNotComplete() {
         var record = BarReadRecord()

@@ -29,6 +29,11 @@ struct OffBandRecoveryRuleTests {
         #expect(OffBandRecoveryRule.needsRecovery(CGRect(x: -1, y: 1050, width: 30, height: 24), isThawIcon: true, showsIcon: true, screenFrames: screens))
     }
 
+    @Test("A missing window needs recovery only when the icon should be shown", arguments: [false, true])
+    func missingWindow(showsIcon: Bool) {
+        #expect(OffBandRecoveryRule.needsRecovery(nil, isThawIcon: true, showsIcon: showsIcon, screenFrames: screens) == showsIcon)
+    }
+
     @Test("A seated frame never needs recovery")
     func seatedFrame() {
         #expect(!OffBandRecoveryRule.needsRecovery(CGRect(x: 1500, y: 1050, width: 30, height: 24), isThawIcon: true, showsIcon: true, screenFrames: screens))

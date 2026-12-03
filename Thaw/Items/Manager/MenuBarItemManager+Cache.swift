@@ -478,37 +478,33 @@ extension MenuBarItemManager {
         itemWindowIDs: [CGWindowID],
         hiddenControlItemWID: CGWindowID?,
         alwaysHiddenControlItemWID: CGWindowID?
-    ) async {
+    ) {
         if barSettling.isSettling {
             MenuBarItemManager.diagLog.debug(
                 "cacheItemsRegardless: control items not yet registered by MenuBarAgent (startup settling); retaining last-good cache silently. Items remaining: \(items.count)"
             )
         } else {
             MenuBarItemManager.diagLog.warning("cacheItemsRegardless: Missing control item for hidden section (expected tag: \(MenuBarItemTag.hiddenControlItem)); retaining last-good cache. Items remaining: \(items.count), windowIDs: \(itemWindowIDs.count). hiddenControlItemWID=\(hiddenControlItemWID.map { "\($0)" } ?? "nil"), alwaysHiddenControlItemWID=\(alwaysHiddenControlItemWID.map { "\($0)" } ?? "nil")")
-            await MainActor.run {
-                self.areControlItemsMissing = true
-            }
+            areControlItemsMissing = true
         }
     }
 
     /// Discover dividers or synthesize them on macOS 27; nil requires retaining the last good cache.
-    /// Return the list with discovered dividers removed because this async helper cannot take an inout array.
+    /// Return the list with discovered dividers removed.
     private func resolveControlItems(
         items: [MenuBarItem],
         itemWindowIDs: [CGWindowID],
         displayID: CGDirectDisplayID?,
         hiddenControlItemWID: CGWindowID?,
         alwaysHiddenControlItemWID: CGWindowID?
-    ) async -> (controlItems: ControlItemPair, items: [MenuBarItem])? {
+    ) -> (controlItems: ControlItemPair, items: [MenuBarItem])? {
         var items = items
         if let discoveredControlItems = ControlItemPair(
             items: &items,
             hiddenControlItemWindowID: hiddenControlItemWID,
             alwaysHiddenControlItemWindowID: alwaysHiddenControlItemWID
         ) {
-            await MainActor.run {
-                self.areControlItemsMissing = false
-            }
+            areControlItemsMissing = false
             return (discoveredControlItems, items)
         }
 
@@ -516,14 +512,12 @@ extension MenuBarItemManager {
             // macOS 27 exposes no AX element or window for zero-length dividers, so no live pair is known any more.
             lastKnownControlItems = nil
             let controlItems = cacheDividers(on: displayID)
-            await MainActor.run {
-                self.areControlItemsMissing = false
-            }
+            areControlItemsMissing = false
             MenuBarItemManager.diagLog.debug("cacheItemsRegardless: control item dividers not enumerable on macOS 27 (zero-width => no AX element); synthesized single-section pair so the layout still populates.")
             return (controlItems, items)
         }
 
-        await logMissingControlItems(
+        logMissingControlItems(
             items: items,
             itemWindowIDs: itemWindowIDs,
             hiddenControlItemWID: hiddenControlItemWID,
@@ -743,7 +737,7 @@ extension MenuBarItemManager {
         let hiddenControlItemWID = controlItemWindowIDs.hidden
         let alwaysHiddenControlItemWID = controlItemWindowIDs.alwaysHidden
 
-        guard let resolved = await resolveControlItems(
+        guard let resolved = resolveControlItems(
             items: items,
             itemWindowIDs: itemWindowIDs,
             displayID: displayID,
@@ -886,6 +880,10 @@ extension MenuBarItemManager {
 
     /// Gate expensive AX walks with a cheap window-list comparison, then require a stable identity difference before rebuilding.
     func cacheItemsIfNeeded() async {
+        if cacheCycleState.lastRead.shouldRetryMissingControls(controlsMissing: areControlItemsMissing) {
+            await cacheItemsRegardless()
+            return
+        }
         // Window-list changes cover additions, removals, moves, reveals, and hides without an AX signature walk.
         // Use the unfiltered superset to avoid per-window IPC; off-space changes merely cost an extra walk.
         let rawWindowIDs = Bridging.getMenuBarWindowList(option: [])

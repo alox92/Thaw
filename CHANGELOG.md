@@ -24,6 +24,10 @@ the items under New and Fixed.
 
 ## [Unreleased]
 
+### Fixed
+
+- Thaw starts recovering its missing icon even if macOS never gives it a window. Menu Bar Layout checks again for missing dividers even when the window list stays the same. ([#1766](https://github.com/thaw-app/Thaw/issues/1766))
+
 ## [3.0.0-rc.1] - 2026-12-03
 
 **macOS 27 only · Build 130**

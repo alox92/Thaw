@@ -32,12 +32,20 @@ nonisolated struct BarReadRecord: Equatable, Sendable {
     /// Complete, or missing only apps that aren't answering and whose items are already known.
     /// Enough for the settle; a write still needs isComplete, because that app's positions are old.
     private(set) var isSteady = false
+    private var lastReadAt: ContinuousClock.Instant?
 
     /// Nil, from a pass that ended before it read the bar, leaves the record as it was.
-    mutating func note(_ read: Read?) {
+    mutating func note(_ read: Read?, at now: ContinuousClock.Instant = .now) {
         guard let read else { return }
+        lastReadAt = now
         generation &+= 1
         isComplete = read.hasFreshKnownInventory && !read.mergedWithOlderItems
         isSteady = read.hasSteadyKnownInventory && !read.mergedWithOlderItems
+    }
+
+    /// macOS can publish a missing control without changing the window list. Space out retries while waiting for it.
+    func shouldRetryMissingControls(controlsMissing: Bool, now: ContinuousClock.Instant = .now) -> Bool {
+        guard controlsMissing, let lastReadAt else { return false }
+        return now - lastReadAt >= .seconds(15)
     }
 }
