@@ -56,6 +56,21 @@ nonisolated enum MoveTargeting {
         return nil
     }
 
+    /// The retry verifies the same move using the positions from the last read.
+    /// A vanished or ambiguous endpoint cannot select a different item on retry.
+    static func refreshedMoveForRetry(
+        moving item: MenuBarItem, to destination: MoveDestination, among livePeers: [MenuBarItem]
+    ) -> (item: MenuBarItem, destination: MoveDestination)? {
+        let candidates = livePeers.filter { !$0.isSystemClone && !$0.isNativeOverflowControl }
+        let movers = candidates.filter { $0.hasSameIdentity(as: item) }
+        let anchors = candidates.filter { $0.hasSameIdentity(as: destination.targetItem) }
+        guard movers.count == 1, let mover = movers.first,
+              anchors.count == 1, let anchor = anchors.first,
+              mover.windowID != anchor.windowID
+        else { return nil }
+        return (mover, destination.isRightward ? .rightOfItem(anchor) : .leftOfItem(anchor))
+    }
+
     /// The divider side a boundary-crossing write targets for destination.
     static func crossingSide(of destination: MoveDestination) -> RuntimePositionStore.BoundarySide {
         switch destination {

@@ -2066,11 +2066,11 @@ extension MenuBarItemManager {
         let sectionController = self.sectionController
         let drawnOwners = await MenuBarItemAXProvider.drawnBarConcurrent().map { Set($0.map(\.ownerPID)) }
         try Task.checkCancellation()
-        let drawnPeers: ([MenuBarItem]) -> [MenuBarItem] = { peers in
+        func drawnPeers(_ peers: [MenuBarItem], moving: MenuBarItem, target: MenuBarItem) -> [MenuBarItem] {
             StoreMovePeers.drawn(
                 among: peers,
-                moving: item,
-                target: destination.targetItem,
+                moving: moving,
+                target: target,
                 drawnOwners: drawnOwners,
                 revealed: sectionController?.revealedSection,
                 section: { sectionController?.section(for: $0) ?? .visible }
@@ -2080,7 +2080,7 @@ extension MenuBarItemManager {
             storeMoved = MenuBarPositionStoreProvider.forLayoutEdit.move(
                 item: item,
                 to: destination,
-                liveItems: drawnPeers(liveItems),
+                liveItems: drawnPeers(liveItems, moving: item, target: destination.targetItem),
                 experimentalSystemItemHiding: experimentalSystemItemHiding,
                 // A single-item request does not authorize moving neighbours
                 // around an item whose position the store cannot resolve.
@@ -2107,11 +2107,11 @@ extension MenuBarItemManager {
         moveActivity.noteMoveOperation()
 
         // Poll the live order until MenuBarAgent observes the synchronized write.
-        let destinationSatisfied: ([MenuBarItem]) -> Bool = { items in
+        func destinationSatisfied(_ items: [MenuBarItem], for move: (item: MenuBarItem, destination: MoveDestination)) -> Bool {
             MenuBarLayoutPlannerProvider.current.liveOrderSatisfiesDestination(
                 items: items,
-                item: item,
-                destination: destination,
+                item: move.item,
+                destination: move.destination,
                 experimentalSystemItemHiding: experimentalSystemItemHiding
             )
         }
@@ -2132,10 +2132,10 @@ extension MenuBarItemManager {
                     destination.targetItem.ownerPID, destination.targetItem.sourcePID,
                 ].compactMap(\.self)))
             },
-            isSatisfied: destinationSatisfied
+            isSatisfied: { destinationSatisfied($0, for: (item, destination)) }
         )
         let updated = firstWait.items
-        let firstVerdict = MenuBarAgentLayoutWait.moveVerdict(of: firstWait) { destinationSatisfied(updated) }
+        let firstVerdict = MenuBarAgentLayoutWait.moveVerdict(of: firstWait) { destinationSatisfied(updated, for: (item, destination)) }
         if firstVerdict == .observationUnavailable {
             try Task.checkCancellation()
             return false
@@ -2177,14 +2177,13 @@ extension MenuBarItemManager {
             return false
         }
 
-        if let refreshedItem = updated.first(where: {
-               $0.tag.matchesIgnoringWindowID(item.tag)
-           }),
+        if let retry = MoveTargeting.refreshedMoveForRetry(moving: item, to: destination, among: updated),
            MenuBarPositionStoreProvider.forLayoutEdit.move(
-               item: refreshedItem,
-               to: destination,
-               liveItems: drawnPeers(updated),
+               item: retry.item,
+               to: retry.destination,
+               liveItems: drawnPeers(updated, moving: retry.item, target: retry.destination.targetItem),
                experimentalSystemItemHiding: experimentalSystemItemHiding,
+               mayRewriteAroundUnplaceableItems: false,
                permit: permit
            )
         {
@@ -2206,13 +2205,13 @@ extension MenuBarItemManager {
                 deadline: retryDeadline,
                 enumerate: {
                     await MenuBarItem.getFreshMenuBarItemsForMove(priorityPIDs: Set([
-                        item.ownerPID, item.sourcePID,
-                        destination.targetItem.ownerPID, destination.targetItem.sourcePID,
+                        retry.item.ownerPID, retry.item.sourcePID,
+                        retry.destination.targetItem.ownerPID, retry.destination.targetItem.sourcePID,
                     ].compactMap(\.self)))
                 },
-                isSatisfied: destinationSatisfied
+                isSatisfied: { destinationSatisfied($0, for: retry) }
             )
-            let retryVerdict = MenuBarAgentLayoutWait.moveVerdict(of: retried) { destinationSatisfied(retried.items) }
+            let retryVerdict = MenuBarAgentLayoutWait.moveVerdict(of: retried) { destinationSatisfied(retried.items, for: retry) }
             if retryVerdict == .observationUnavailable {
                 try Task.checkCancellation()
                 return false

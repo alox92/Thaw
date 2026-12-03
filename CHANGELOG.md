@@ -24,6 +24,10 @@ the items under New and Fixed.
 
 ## [Unreleased]
 
+### Fixed
+
+- Retrying a menu bar move uses the current position of both icons. The retry stops if either icon can no longer be identified. ([#1711](https://github.com/thaw-app/Thaw/issues/1711))
+
 ## [3.0.0-rc.1] - 2026-12-03
 
 **macOS 27 only · Build 130**

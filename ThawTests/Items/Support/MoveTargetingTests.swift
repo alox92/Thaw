@@ -91,6 +91,39 @@ struct MoveTargetingTests {
         #expect(resolved == nil)
     }
 
+    @Test("A move retry uses fresh positions for the divider and its anchor", arguments: [false, true])
+    func retryUsesBothLivePositions(goesRight: Bool) {
+        let stats = MenuBarItemTag.Namespace.string("eu.exelban.Stats")
+        let visibleTitle = ControlItemIdentifier.visible.rawValue
+        let divider = Self.item(visibleTitle, windowID: 1, x: 1020, namespace: .thaw)
+        let anchor = Self.item("Item-1", windowID: 10, x: 1045, pid: 420, namespace: stats)
+        let movedAnchor = Self.item("Item-1", windowID: 11, x: 1110, pid: 420, namespace: stats)
+        let movedDivider = Self.item(visibleTitle, windowID: 2, x: 1140, namespace: .thaw)
+        let destination: MoveDestination = goesRight ? .rightOfItem(anchor) : .leftOfItem(anchor)
+        let retry = MoveTargeting.refreshedMoveForRetry(moving: divider, to: destination, among: [movedDivider, movedAnchor])
+
+        #expect(retry?.item == movedDivider)
+        #expect(retry?.destination == (goesRight ? .rightOfItem(movedAnchor) : .leftOfItem(movedAnchor)))
+    }
+
+    @Test("A retry requires the original mover and anchor from the same processes")
+    func retryCannotUseReplacements() {
+        let anchor = Self.item("Anchor", windowID: 10, pid: 420)
+        let otherApp = Self.item("Anchor", windowID: 11, pid: 421)
+        let restartedMover = Self.item("Mover", windowID: 2, pid: 500)
+
+        #expect(MoveTargeting.refreshedMoveForRetry(moving: mover, to: .leftOfItem(anchor), among: [mover, otherApp]) == nil)
+        #expect(MoveTargeting.refreshedMoveForRetry(moving: mover, to: .leftOfItem(anchor), among: [restartedMover, anchor]) == nil)
+    }
+
+    @Test("A retry refuses two candidates claiming the same identity")
+    func retryRefusesAmbiguousIdentity() {
+        let anchor = Self.item("Anchor", windowID: 10, pid: 420)
+        let duplicate = Self.item("Anchor", windowID: 11, pid: 420)
+
+        #expect(MoveTargeting.refreshedMoveForRetry(moving: mover, to: .rightOfItem(anchor), among: [mover, anchor, duplicate]) == nil)
+    }
+
     @Test("A crossing write targets the divider side the destination names")
     func crossingSide() {
         let anchor = Self.item("Divider", windowID: 20)
