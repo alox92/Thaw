@@ -20,6 +20,13 @@ on:
       - "packages/Fuzzing/**"
       - "Thaw/System/SettingsURIParser.swift"
       - ".github/workflows/fuzz.yml"
+  # A pull request that changes the parser or the harness is fuzzed before it merges,
+  # so a new route the harness doesn't handle fails there instead of on development.
+  pull_request:
+    paths:
+      - "packages/Fuzzing/**"
+      - "Thaw/System/SettingsURIParser.swift"
+      - ".github/workflows/fuzz.yml"
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
