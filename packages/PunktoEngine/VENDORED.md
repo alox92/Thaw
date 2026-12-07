@@ -32,8 +32,8 @@ are private; taking the lane is what keeps it from writing after Punkto shows ev
 `onRequestMenuBarAgentPositionRefresh` takes the nudge that makes MenuBarAgent read each write of the order
 table; Punkto answers it with its own status item, as Thaw does with its Visible icon. `noteRestrictionChange`,
 `noteRevealHideTransition(active:)` and `refreshLayoutAfterReveal` take what the kit tells Punkto's section
-context, as Thaw's `RuntimeSectionContextAdapter` passes it to Thaw's engine. Only the restriction change is
-passed on so far.
+context, as Thaw's `RuntimeSectionContextAdapter` passes it to Thaw's engine. The restriction change and the
+transition are passed on so far. The layout refresh is not.
 
 `PunktoRunningApps`, in the same file, hands Punkto's hider the vendored `RunningApplicationsWatch`, so it
 hears apps without a Dock icon start and quit the way Thaw does. It needs no engine and runs with it off.
@@ -47,8 +47,8 @@ hears apps without a Dock icon start and quit the way Thaw does. It needs no eng
 | `SeamMenuBarArrangementMode.swift` | `Settings/Models/MenuBarArrangementMode.swift` | Upstream pulls SwiftUI strings. |
 | `SeamHidingMethod.swift` | `Settings/Models/HidingMethod.swift` | Same. |
 | `SeamDefaults.swift` | `System/Defaults.swift` | Upstream needs SwiftUI/ThawUI; same call shape and key raw values, 11 keys. Registers Thaw's default where an unset read differs from it (`inputPauseThresholdMs` 50) and `NewItemsSection` as Visible, so a stored value still wins. Keeps `MenuBarEngineDefaults.store` on the same suite, as Thaw's does. |
-| `SeamConstants.swift` | `Utilities/Constants.swift` lines 66-142 (`MenuBarTuning`), verbatim | Rest of file needs ThawUI and Info.plist. |
-| `SeamMenuBarItem.swift` | `Items/Model/MenuBarItem.swift` lines 12 and 73-end, verbatim (minus `ListOption`, already in MenuBarModel) | `displayName`, `isUserActionable`, `customName` need spacers/folders/Defaults. |
+| `SeamConstants.swift` | `Utilities/Constants.swift` lines 66-135 (`MenuBarTuning`), verbatim | Rest of file needs ThawUI and Info.plist. |
+| `SeamMenuBarItem.swift` | `Items/Model/MenuBarItem.swift` lines 13 and 74-end, verbatim (minus `ListOption`, already in MenuBarModel) | `displayName`, `isUserActionable`, `customName` need spacers/folders/Defaults. |
 | `SeamMenuBarSection.swift` | `MenuBarSection` (UI class): only the `Name` alias, plus `typealias Constants` | |
 | `SeamEventHelpers.swift` | `MenuBarItemManager+EventHelpers.swift` lines 21-154 (`EventError`), 217-234 (`waitForMoveOperationBuffer`), 249-294 (`getCurrentBounds`, `currentBounds`, `nearestSameOwnerMatch`), verbatim; plus stubs for `waitForUserToPauseInput`, `groupPolicySet`, `rebalanceOverflowIfNeeded`, `applySavedLayout`, `restoreBlockedItemsToVisible` (Thaw's answers 0 too), `recordVisibleControlObservation`, and a `MenuBarItem.displayName` | Synthetic-event posting, taps and `MouseHelpers` are unused by store-write moves. The stubs answer "nothing to do". |
 | `SeamDiagnosticLines.swift` | `Utilities/DiagnosticLines.swift` lines 19-30, 50-64, verbatim | `boundaryRepair` only. |
@@ -134,7 +134,7 @@ State compares each copy with `Thaw/` now: identical, trimmed (lines left out, n
 | `Thaw/Items/Support/AutomaticWriteBudget.swift` | 41 | identical |
 | `Thaw/Items/Support/BarReadRecord.swift` | 43 | identical |
 | `Thaw/Items/Support/BoundaryRepairBreaker.swift` | 94 | identical |
-| `Thaw/Items/Support/BoundaryRepairMemory.swift` | 128 | identical |
+| `Thaw/Items/Support/BoundaryRepairMemory.swift` | 144 | identical |
 | `Thaw/Items/Support/CacheBaselines.swift` | 52 | identical |
 | `Thaw/Items/Support/CacheDividers.swift` | 67 | identical |
 | `Thaw/Items/Support/ClickTimeoutEstimator.swift` | 44 | identical |
@@ -151,7 +151,7 @@ State compares each copy with `Thaw/` now: identical, trimmed (lines left out, n
 | `Thaw/Items/Support/LayoutWaitGeometry.swift` | 55 | identical |
 | `Thaw/Items/Support/LeftOutMemberWatch.swift` | 219 | identical |
 | `Thaw/Items/Support/MenuBarAgentLayoutWait.swift` | 185 | identical |
-| `Thaw/Items/Support/MoveFailureMemory.swift` | 119 | identical |
+| `Thaw/Items/Support/MoveFailureMemory.swift` | 118 | identical |
 | `Thaw/Items/Support/MoveJudgement.swift` | 74 | identical |
 | `Thaw/Items/Support/MoveTargeting.swift` | 137 | identical |
 | `Thaw/Items/Support/NewItemRoute.swift` | 22 | identical |
