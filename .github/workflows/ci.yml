@@ -29,13 +29,14 @@ jobs:
       contents: read
       actions: read
     env:
-      CODE_PATTERNS: '(\.swift$|(^|/)Package\.swift$|(^|/)Package\.resolved$|^sonar-project\.properties$|^\.swiftlint|^\.swiftformat|^Thaw\.xcodeproj/|^scripts/|\.xcstrings$|^\.github/workflows/ci\.yml$)'
+      CODE_PATTERNS: '(\.swift$|(^|/)Package\.swift$|(^|/)Package\.resolved$|^sonar-project\.properties$|^\.swiftlint|^\.swiftformat|^Thaw\.xcodeproj/|^scripts/|\.xcstrings$|^\.github/workflows/(ci|release|release-punkto)\.yml$)'
       # The macOS build runs for a path that matches CODE_PATTERNS and neither of the
       # two lists below, so a path nobody has listed still builds.
       #
-      # Lint and format settings, and the scripts only the lint job runs. The build
-      # reads .swiftlint-version, lint.sh and install-swiftlint.sh, so they stay out.
-      LINT_ONLY_PATTERNS: '(^\.swiftlint\.yml$|^\.swiftlint\.baseline$|^\.swiftformat|^scripts/(format|install-swiftformat|update-swiftlint-baseline|check-sonar-version)\.sh$|^scripts/swiftlint-baseline\.py$|^scripts/tests/test-(format|lint|swiftlint-baseline)\.sh$)'
+      # Lint and format settings, the scripts only the lint job runs, and the release
+      # workflows it reads the Sparkle version from. The build reads .swiftlint-version,
+      # lint.sh and install-swiftlint.sh, so they stay out.
+      LINT_ONLY_PATTERNS: '(^\.swiftlint\.yml$|^\.swiftlint\.baseline$|^\.swiftformat|^scripts/(format|install-swiftformat|update-swiftlint-baseline|check-sonar-version)\.sh$|^scripts/(swiftlint-baseline|check-sparkle-version)\.py$|^\.github/workflows/release(-punkto)?\.yml$|^scripts/tests/test-(format|lint|swiftlint-baseline)\.sh$)'
       # String catalogs. The lint job checks that they are valid JSON, and nothing
       # compiles them before the merge. To build for them again, change this to '(^$)'.
       CATALOG_PATTERNS: '(\.xcstrings$)'
@@ -211,6 +212,10 @@ jobs:
       - name: Check the Sonar version matches the app version
         if: needs.changes.outputs.code == 'true'
         run: sh scripts/check-sonar-version.sh
+
+      - name: Check the release workflows pass the pinned Sparkle version
+        if: needs.changes.outputs.code == 'true'
+        run: python3 scripts/check-sparkle-version.py
 
   build:
     if: github.repository == 'thaw-app/Thaw'
