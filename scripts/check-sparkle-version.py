@@ -2,8 +2,9 @@
 """Fail when a release workflow's Sparkle version differs from the pinned one.
 
 Each release workflow passes `sparkle-version` to org-ci by hand. The app it
-releases links the Sparkle version in its Package.resolved, so the two must
-name the same release.
+releases links the Sparkle version in its Xcode project's Package.resolved, so
+the two must name the same release. Punkto's package keeps a Package.resolved
+of its own, which its workflow names, so that one is checked too.
 """
 
 import json
@@ -14,6 +15,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 PAIRS = [
     (".github/workflows/release.yml", "Thaw.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved"),
+    (".github/workflows/release-punkto.yml", "packages/Punkto/App/Punkto.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved"),
     (".github/workflows/release-punkto.yml", "packages/Punkto/Package.resolved"),
 ]
 
