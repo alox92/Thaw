@@ -77,23 +77,36 @@ struct HookRunnerTests {
         #expect(isGone, "The child must be stopped, not waited for")
     }
 
-    /// A script is rarely the only process: its shell waits on the command it runs. The command writes its
-    /// own pid and sleeps far past the test's time limit, so one left running is still there when checked.
-    @Test(.timeLimit(.minutes(5)))
-    func `the command a script is running stops when the script times out`() async throws {
-        let pidFile = scratchPath("command-pid")
-        let url = try script("/bin/sh -c 'echo $$ > \"\(pidFile)\"; exec sleep 900'\necho after")
+    /// A script is rarely the only process: its shell waits on the command it runs. A timeout stops the
+    /// script by cancelling it, so this cancels it once the command has reported its pid, which no load can
+    /// make it skip. The command sleeps far past the test's time limit, so one left running is still there.
+    @Test(.timeLimit(.minutes(1)))
+    func `the command a script is running stops with the script`() async throws {
+        let fifo = scratchPath("command-pid")
+        try #require(mkfifo(fifo, 0o600) == 0)
+        let url = try script("/bin/sh -c 'echo $$ > \"\(fifo)\"; exec sleep 900'\necho after")
         defer {
             try? FileManager.default.removeItem(at: url)
-            try? FileManager.default.removeItem(atPath: pidFile)
+            try? FileManager.default.removeItem(atPath: fifo)
         }
+        let path = url.path
+        let context = Self.context
 
-        await #expect(throws: HookRunner.HookError.self) {
-            _ = try await HookRunner.run(HookScript(path: url.path, timeoutSeconds: 1), context: Self.context)
+        let task = Task {
+            try await HookRunner.run(HookScript(path: path, timeoutSeconds: Self.roomyTimeout), context: context)
         }
-        // Under load the script can be stopped before its command writes the pid; then there is nothing to check.
-        guard let written = try? String(contentsOfFile: pidFile, encoding: .utf8) else { return }
-        let pid = try #require(pid_t(written.trimmingCharacters(in: .whitespacesAndNewlines)))
+        // Reading the pipe blocks until the command writes its pid, so the script is stopped while the command runs.
+        let written = await withCheckedContinuation { (running: CheckedContinuation<Data, Never>) in
+            DispatchQueue.global().async {
+                running.resume(returning: FileHandle(forReadingAtPath: fifo)?.readDataToEndOfFile() ?? Data())
+            }
+        }
+        let pid = try #require(pid_t(String(decoding: written, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)))
+        task.cancel()
+
+        await #expect(throws: CancellationError.self) {
+            _ = try await task.value
+        }
         func isGone() -> Bool {
             kill(pid, 0) == -1 && errno == ESRCH
         }
