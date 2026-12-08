@@ -20,11 +20,6 @@ nonisolated enum Defaults {
         }
     }
 
-    static func object(forKey key: Key) -> Any? {
-        _ = registered
-        return store.object(forKey: key.rawValue)
-    }
-
     static func string(forKey key: Key) -> String? {
         _ = registered
         return store.string(forKey: key.rawValue)
@@ -48,12 +43,10 @@ nonisolated enum Defaults {
     static func set(_ value: Any?, forKey key: Key) { store.set(value, forKey: key.rawValue) }
     static func removeObject(forKey key: Key) { store.removeObject(forKey: key.rawValue) }
 
-    /// The values Thaw registers for these keys, where one differs from an unset read. New items go
-    /// to Visible, not Thaw's Hidden: Punkto's Hidden holds only the apps the user chose.
+    /// New items go to Visible, not Thaw's Hidden: Punkto's Hidden holds only the apps the user chose.
     static var defaultRegistrationValues: [Key: Any] {
         [
             .newItemsSection: "visible",
-            .inputPauseThresholdMs: 50,
         ]
     }
 
@@ -68,7 +61,6 @@ nonisolated enum Defaults {
 
     enum Key: String {
         case menuBarArrangementMode = "MenuBarArrangementMode"
-        case enableExperimentalRevealSystemExtras = "EnableExperimentalRevealSystemExtras"
         case newItemsSection = "NewItemsSection"
         case newItemsPlacementData = "NewItemsPlacementData"
         case unresponsiveMenuBarItems = "UnresponsiveMenuBarItems"
@@ -76,6 +68,5 @@ nonisolated enum Defaults {
         case strandedMenuBarItems = "StrandedMenuBarItems"
         case menuBarFailureLedgerVersion = "MenuBarFailureLedgerVersion"
         case debugSimulateNotch = "Thaw.debugSimulateNotch"
-        case inputPauseThresholdMs
     }
 }

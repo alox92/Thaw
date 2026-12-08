@@ -46,7 +46,7 @@ hears apps without a Dock icon start and quit the way Thaw does. It needs no eng
 | `SeamMenuBarEngineConfiguration.swift` | `Thaw/MenuBar/MenuBarEngineConfiguration.swift` | Upstream protocol has 30 settings and extends `AppSettings`; only 7 are read. `PunktoEngineSettings`: no Always Hidden, Automatic, overflow experiments off. Hiding Apple's items is on when native hiding is off, as Thaw derives it. |
 | `SeamMenuBarArrangementMode.swift` | `Settings/Models/MenuBarArrangementMode.swift` | Upstream pulls SwiftUI strings. |
 | `SeamHidingMethod.swift` | `Settings/Models/HidingMethod.swift` | Same. |
-| `SeamDefaults.swift` | `System/Defaults.swift` | Upstream needs SwiftUI/ThawUI; same call shape and key raw values, 10 keys. Registers Thaw's default where an unset read differs from it (`inputPauseThresholdMs` 50) and `NewItemsSection` as Visible, so a stored value still wins. Keeps `MenuBarEngineDefaults.store` on the same suite, as Thaw's does. |
+| `SeamDefaults.swift` | `System/Defaults.swift` | Upstream needs SwiftUI/ThawUI; same call shape and key raw values, 8 keys. Registers `NewItemsSection` as Visible, so a stored value still wins. Keeps `MenuBarEngineDefaults.store` on the same suite, as Thaw's does. |
 | `SeamConstants.swift` | `Utilities/Constants.swift` lines 66-135 (`MenuBarTuning`), verbatim | Rest of file needs ThawUI and Info.plist. |
 | `SeamMenuBarItem.swift` | `Items/Model/MenuBarItem.swift` lines 13 and 74-end, verbatim | `displayName`, `isUserActionable`, `customName` need spacers/folders/Defaults. |
 | `SeamMenuBarSection.swift` | `MenuBarSection` (UI class): only the `Name` alias, plus `typealias Constants` | |
@@ -59,7 +59,7 @@ hears apps without a Dock icon start and quit the way Thaw does. It needs no eng
 ## Cut (not copied)
 
 `RuntimeSectionContextAdapter` (29 AppState uses, a template for Punkto's own context), `+Clicking`, `+ConcealedClick`,
-`+LayoutReset` (913 lines: group policy, overflow rebalance, `applySavedLayout`, stubbed in `SeamEventHelpers.swift`),
+`+LayoutReset` (892 lines: group policy, overflow rebalance, `applySavedLayout`, stubbed in `SeamEventHelpers.swift`),
 `+AlphabeticalOrder`, `+ExternalActivation`, `+OpenMethods`, `+VisibleControlDiagnostics`, `SystemExtraStandIns`,
 `NativeAppHidingExperiment`, `MenuBarItemGroupManager`, Capture/image cache, Spacers, Spacing, `EventTap`, `MouseHelpers`,
 `HiddenAppsRestoreOffer`, `ItemOwnerLookup`, `UserSwitchedOffApps`, `PartnerItemsNotifier` (so `App/AppState+ItemManager+Live.swift`

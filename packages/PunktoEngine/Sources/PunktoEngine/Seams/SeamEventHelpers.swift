@@ -212,9 +212,8 @@ extension MenuBarItemManager {
             .min { abs($0.bounds.minX - item.bounds.minX) < abs($1.bounds.minX - item.bounds.minX) }
     }
 
-    // Excerpt end. The two input-pause waits below replace the MouseHelpers-based ones:
+    // Excerpt end. The input-pause wait below replaces the MouseHelpers-based one:
     // Punkto has no event taps, so it treats the user as never mid-gesture.
-    nonisolated func waitForUserToPauseInput() async throws {}
     nonisolated func waitForUserToPauseInput(timeout _: Duration?) async -> Bool { true }
 }
 
