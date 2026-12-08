@@ -173,7 +173,7 @@ extension MenuBarItemManager {
     /// geometry lookup always fails; the AX walk is the only source of truth
     /// for item frames on this OS.
     nonisolated func getCurrentBounds(for item: MenuBarItem) async throws -> CGRect {
-        let refreshed = await MenuBarItem.getMenuBarItems(option: .onScreen)
+        let refreshed = await MenuBarItem.getMenuBarItems()
         return try Self.currentBounds(for: item, among: refreshed)
     }
 
@@ -212,9 +212,8 @@ extension MenuBarItemManager {
             .min { abs($0.bounds.minX - item.bounds.minX) < abs($1.bounds.minX - item.bounds.minX) }
     }
 
-    // Excerpt end. The two input-pause waits below replace the MouseHelpers-based ones:
+    // Excerpt end. The input-pause wait below replaces the MouseHelpers-based one:
     // Punkto has no event taps, so it treats the user as never mid-gesture.
-    nonisolated func waitForUserToPauseInput() async throws {}
     nonisolated func waitForUserToPauseInput(timeout _: Duration?) async -> Bool { true }
 }
 
@@ -241,19 +240,8 @@ extension MenuBarItemManager {
         false
     }
 
-    func applySavedLayout(
-        items _: [MenuBarItem],
-        previousWindowIDs _: [CGWindowID],
-        controlItems _: ControlItemPair,
-        previousDisplayID _: CGDirectDisplayID? = nil,
-        currentDisplayID _: CGDirectDisplayID? = nil
-    ) async -> Bool {
+    func applySavedLayout(items _: [MenuBarItem]) async -> Bool {
         false
-    }
-
-    /// Verbatim: Thaw's answers 0 too.
-    func restoreBlockedItemsToVisible() async -> Int {
-        0
     }
 }
 
