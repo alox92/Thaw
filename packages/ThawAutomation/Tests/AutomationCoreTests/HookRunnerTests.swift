@@ -77,6 +77,38 @@ struct HookRunnerTests {
         #expect(isGone, "The child must be stopped, not waited for")
     }
 
+    /// A script is rarely the only process: its shell waits on the command it runs. The command writes its
+    /// own pid and sleeps far past the test's time limit, so one left running is still there when checked.
+    @Test(.timeLimit(.minutes(5)))
+    func `the command a script is running stops when the script times out`() async throws {
+        let pidFile = scratchPath("command-pid")
+        let url = try script("/bin/sh -c 'echo $$ > \"\(pidFile)\"; exec sleep 900'\necho after")
+        defer {
+            try? FileManager.default.removeItem(at: url)
+            try? FileManager.default.removeItem(atPath: pidFile)
+        }
+
+        await #expect(throws: HookRunner.HookError.self) {
+            _ = try await HookRunner.run(HookScript(path: url.path, timeoutSeconds: 1), context: Self.context)
+        }
+        // Under load the script can be stopped before its command writes the pid; then there is nothing to check.
+        guard let written = try? String(contentsOfFile: pidFile, encoding: .utf8) else { return }
+        let pid = try #require(pid_t(written.trimmingCharacters(in: .whitespacesAndNewlines)))
+        func isGone() -> Bool {
+            kill(pid, 0) == -1 && errno == ESRCH
+        }
+        // The shell can go a moment before its stopped command is cleaned up.
+        let deadline = ContinuousClock.now + .seconds(5)
+        while !isGone(), ContinuousClock.now < deadline {
+            try await Task.sleep(for: .milliseconds(50))
+        }
+        let stopped = isGone()
+        if !stopped {
+            kill(pid, SIGKILL)
+        }
+        #expect(stopped, "The command must be stopped with its script, not left running")
+    }
+
     @Test("A script that exits with an error reports its status")
     func reportsExitStatus() async throws {
         let url = try script("exit 3")
