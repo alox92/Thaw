@@ -45,11 +45,6 @@ nonisolated enum Defaults {
         return store.integer(forKey: key.rawValue)
     }
 
-    static func bool(forKey key: Key) -> Bool {
-        _ = registered
-        return store.bool(forKey: key.rawValue)
-    }
-
     static func set(_ value: Any?, forKey key: Key) { store.set(value, forKey: key.rawValue) }
     static func removeObject(forKey key: Key) { store.removeObject(forKey: key.rawValue) }
 
@@ -82,6 +77,5 @@ nonisolated enum Defaults {
         case menuBarFailureLedgerVersion = "MenuBarFailureLedgerVersion"
         case debugSimulateNotch = "Thaw.debugSimulateNotch"
         case inputPauseThresholdMs
-        case useNativeAlwaysHide
     }
 }

@@ -46,11 +46,11 @@ hears apps without a Dock icon start and quit the way Thaw does. It needs no eng
 | `SeamMenuBarEngineConfiguration.swift` | `Thaw/MenuBar/MenuBarEngineConfiguration.swift` | Upstream protocol has 30 settings and extends `AppSettings`; only 7 are read. `PunktoEngineSettings`: no Always Hidden, Automatic, overflow experiments off. Hiding Apple's items is on when native hiding is off, as Thaw derives it. |
 | `SeamMenuBarArrangementMode.swift` | `Settings/Models/MenuBarArrangementMode.swift` | Upstream pulls SwiftUI strings. |
 | `SeamHidingMethod.swift` | `Settings/Models/HidingMethod.swift` | Same. |
-| `SeamDefaults.swift` | `System/Defaults.swift` | Upstream needs SwiftUI/ThawUI; same call shape and key raw values, 11 keys. Registers Thaw's default where an unset read differs from it (`inputPauseThresholdMs` 50) and `NewItemsSection` as Visible, so a stored value still wins. Keeps `MenuBarEngineDefaults.store` on the same suite, as Thaw's does. |
-| `SeamConstants.swift` | `Utilities/Constants.swift` lines 66-142 (`MenuBarTuning`), verbatim | Rest of file needs ThawUI and Info.plist. |
-| `SeamMenuBarItem.swift` | `Items/Model/MenuBarItem.swift` lines 12 and 73-end, verbatim (minus `ListOption`, already in MenuBarModel) | `displayName`, `isUserActionable`, `customName` need spacers/folders/Defaults. |
+| `SeamDefaults.swift` | `System/Defaults.swift` | Upstream needs SwiftUI/ThawUI; same call shape and key raw values, 10 keys. Registers Thaw's default where an unset read differs from it (`inputPauseThresholdMs` 50) and `NewItemsSection` as Visible, so a stored value still wins. Keeps `MenuBarEngineDefaults.store` on the same suite, as Thaw's does. |
+| `SeamConstants.swift` | `Utilities/Constants.swift` lines 66-135 (`MenuBarTuning`), verbatim | Rest of file needs ThawUI and Info.plist. |
+| `SeamMenuBarItem.swift` | `Items/Model/MenuBarItem.swift` lines 12 and 73-end, verbatim | `displayName`, `isUserActionable`, `customName` need spacers/folders/Defaults. |
 | `SeamMenuBarSection.swift` | `MenuBarSection` (UI class): only the `Name` alias, plus `typealias Constants` | |
-| `SeamEventHelpers.swift` | `MenuBarItemManager+EventHelpers.swift` lines 21-154 (`EventError`), 217-234 (`waitForMoveOperationBuffer`), 249-294 (`getCurrentBounds`, `currentBounds`, `nearestSameOwnerMatch`), verbatim; plus stubs for `waitForUserToPauseInput`, `groupPolicySet`, `rebalanceOverflowIfNeeded`, `applySavedLayout`, `restoreBlockedItemsToVisible` (Thaw's answers 0 too), `recordVisibleControlObservation`, and a `MenuBarItem.displayName` | Synthetic-event posting, taps and `MouseHelpers` are unused by store-write moves. The stubs answer "nothing to do". |
+| `SeamEventHelpers.swift` | `MenuBarItemManager+EventHelpers.swift` lines 21-154 (`EventError`), 217-234 (`waitForMoveOperationBuffer`), 249-294 (`getCurrentBounds`, `currentBounds`, `nearestSameOwnerMatch`), verbatim; plus stubs for `waitForUserToPauseInput`, `groupPolicySet`, `rebalanceOverflowIfNeeded`, `applySavedLayout`, `recordVisibleControlObservation`, and a `MenuBarItem.displayName` | Synthetic-event posting, taps and `MouseHelpers` are unused by store-write moves. The stubs answer "nothing to do". |
 | `SeamDiagnosticLines.swift` | `Utilities/DiagnosticLines.swift` lines 19-30, 50-64, verbatim | `boundaryRepair` only. |
 | `SeamNewItemsPlacement.swift` | `Items/Layout/ThawLayoutExports.swift` | Default read from a constant instead of `Defaults.DefaultValue`. New items go to Visible, not Thaw's Hidden, since Punkto's Hidden holds only the apps the user chose. Setup replaces this default with the registered `NewItemsSection`, which `SeamDefaults.swift` also sets to Visible. |
 | `SeamAXProviderExports.swift` | `Items/Interaction/AXProviderConfiguration+Thaw.swift`: its `@_exported import ThawAXProvider` | The rest sets Thaw's walk settings; Punkto installs its own. |
@@ -80,19 +80,19 @@ State compares each copy with `Thaw/` now: identical, trimmed (lines left out, n
 | `Thaw/Items/Manager/BoundaryRepairPass.swift` | 53 | identical |
 | `Thaw/Items/Manager/ConvergenceBudget.swift` | 51 | identical |
 | `Thaw/Items/Manager/ExplicitLayoutEdit.swift` | 45 | identical |
-| `Thaw/Items/Manager/ItemMoveOptions.swift` | 31 | identical |
+| `Thaw/Items/Manager/ItemMoveOptions.swift` | 29 | identical |
 | `Thaw/Items/Manager/MenuBarItemManager+AbsentAppSiblings.swift` | 41 | identical |
 | `Thaw/Items/Manager/MenuBarItemManager+AppLaunch.swift` | 98 | identical |
 | `Thaw/Items/Manager/MenuBarItemManager+ArrangementMode.swift` | 23 | identical |
-| `Thaw/Items/Manager/MenuBarItemManager+Cache.swift` | 921 | identical |
-| `Thaw/Items/Manager/MenuBarItemManager+CacheGate.swift` | 34 | identical |
+| `Thaw/Items/Manager/MenuBarItemManager+Cache.swift` | 915 | identical |
+| `Thaw/Items/Manager/MenuBarItemManager+CacheGate.swift` | 61 | identical |
 | `Thaw/Items/Manager/MenuBarItemManager+CachePublication.swift` | 53 | identical |
-| `Thaw/Items/Manager/MenuBarItemManager+ControlItemOrder.swift` | 496 | identical |
+| `Thaw/Items/Manager/MenuBarItemManager+ControlItemOrder.swift` | 437 | identical |
 | `Thaw/Items/Manager/MenuBarItemManager+DrawnStoreMovePeers.swift` | 27 | identical |
 | `Thaw/Items/Manager/MenuBarItemManager+LayoutMoveSequence.swift` | 35 | identical |
 | `Thaw/Items/Manager/MenuBarItemManager+Lifecycle.swift` | 14 | identical |
-| `Thaw/Items/Manager/MenuBarItemManager+ManualMembership.swift` | 236 | identical |
-| `Thaw/Items/Manager/MenuBarItemManager+Moving.swift` | 2242 | identical |
+| `Thaw/Items/Manager/MenuBarItemManager+ManualMembership.swift` | 235 | identical |
+| `Thaw/Items/Manager/MenuBarItemManager+Moving.swift` | 2164 | identical |
 | `Thaw/Items/Manager/MenuBarItemManager+NotShownOnBar.swift` | 36 | identical |
 | `Thaw/Items/Manager/MenuBarItemManager+OrderConfirmation.swift` | 35 | identical |
 | `Thaw/Items/Manager/MenuBarItemManager+OwnerLiveness.swift` | 111 | identical |
@@ -129,12 +129,12 @@ State compares each copy with `Thaw/` now: identical, trimmed (lines left out, n
 | `Thaw/Items/Support/AccessRefusalRestart.swift` | 63 | identical |
 | `Thaw/Items/Support/AppSiblingSections.swift` | 158 | identical |
 | `Thaw/Items/Support/AuthoredLayout.swift` | 162 | identical |
-| `Thaw/Items/Support/AuthoredOrder.swift` | 78 | identical |
+| `Thaw/Items/Support/AuthoredOrder.swift` | 58 | identical |
 | `Thaw/Items/Support/AutomaticPassInterruption.swift` | 72 | identical |
 | `Thaw/Items/Support/AutomaticWriteBudget.swift` | 41 | identical |
 | `Thaw/Items/Support/BarReadRecord.swift` | 43 | identical |
 | `Thaw/Items/Support/BoundaryRepairBreaker.swift` | 94 | identical |
-| `Thaw/Items/Support/BoundaryRepairMemory.swift` | 128 | identical |
+| `Thaw/Items/Support/BoundaryRepairMemory.swift` | 144 | identical |
 | `Thaw/Items/Support/CacheBaselines.swift` | 52 | identical |
 | `Thaw/Items/Support/CacheDividers.swift` | 67 | identical |
 | `Thaw/Items/Support/ClickTimeoutEstimator.swift` | 44 | identical |
@@ -151,7 +151,7 @@ State compares each copy with `Thaw/` now: identical, trimmed (lines left out, n
 | `Thaw/Items/Support/LayoutWaitGeometry.swift` | 55 | identical |
 | `Thaw/Items/Support/LeftOutMemberWatch.swift` | 219 | identical |
 | `Thaw/Items/Support/MenuBarAgentLayoutWait.swift` | 185 | identical |
-| `Thaw/Items/Support/MoveFailureMemory.swift` | 119 | identical |
+| `Thaw/Items/Support/MoveFailureMemory.swift` | 118 | identical |
 | `Thaw/Items/Support/MoveJudgement.swift` | 74 | identical |
 | `Thaw/Items/Support/MoveTargeting.swift` | 137 | identical |
 | `Thaw/Items/Support/NewItemRoute.swift` | 22 | identical |
@@ -205,7 +205,7 @@ State compares each copy with `Thaw/` now: identical, trimmed (lines left out, n
 | `Thaw/MenuBar/Settling/BarSettling+Values.swift` | 215 | identical |
 | `Thaw/MenuBar/Settling/BarSettling.swift` | 310 | identical |
 | `Thaw/MenuBar/Settling/BarSettlingObservers.swift` | 41 | identical |
-| `Thaw/Panels/LayoutEditor/LayoutEditorOrder.swift` | 143 | identical |
+| `Thaw/Panels/LayoutEditor/LayoutEditorOrder.swift` | 98 | identical |
 | `Thaw/Utilities/MenuBarDisplayCache.swift` | 47 | identical |
 | `Thaw/Utilities/NSScreen+MenuBar.swift` | 312 | identical |
 | `Thaw/Utilities/NotificationCenter+EventsTask.swift` | 43 | identical |
