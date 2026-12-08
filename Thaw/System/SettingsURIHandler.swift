@@ -109,7 +109,9 @@ enum SettingsURIHandler {
             return nil
         }.sorted()
     }
+}
 
+extension SettingsURIHandler {
     // MARK: - Security
 
     /// Apps from the same developer that may control settings without the authorization prompt.
@@ -632,34 +634,24 @@ enum SettingsURIHandler {
 
     /// Posts a notification that a setting was changed externally via Settings URI.
     static func postSettingsDidChangeNotification(key: String, value: Bool) {
-        settingsChangeNotificationCenter.post(
-            name: .settingsDidChangeViaURI,
-            object: nil,
-            userInfo: [
-                "key": key,
-                "value": value,
-            ]
-        )
+        postSettingsDidChangeNotification(key: key, field: "value", value)
     }
 
     private static func postSettingsDidChangeNotification(key: String, doubleValue: Double) {
-        settingsChangeNotificationCenter.post(
-            name: .settingsDidChangeViaURI,
-            object: nil,
-            userInfo: [
-                "key": key,
-                "doubleValue": doubleValue,
-            ]
-        )
+        postSettingsDidChangeNotification(key: key, field: "doubleValue", doubleValue)
     }
 
     static func postSettingsDidChangeNotification(key: String, rawEnumValue: Int) {
+        postSettingsDidChangeNotification(key: key, field: "rawEnumValue", rawEnumValue)
+    }
+
+    private static func postSettingsDidChangeNotification(key: String, field: String, _ value: Any) {
         settingsChangeNotificationCenter.post(
             name: .settingsDidChangeViaURI,
             object: nil,
             userInfo: [
                 "key": key,
-                "rawEnumValue": rawEnumValue,
+                field: value,
             ]
         )
     }
@@ -718,21 +710,6 @@ enum SettingsURIHandler {
             case let .specificDisplay(uuid): return "display \(uuid)"
             }
         }
-
-        var specificUUID: String? {
-            if case let .specificDisplay(uuid) = self {
-                return uuid
-            }
-            return nil
-        }
-    }
-
-    static func getWhitelist() -> [String] {
-        return Defaults.stringArray(forKey: .settingsURIWhitelist) ?? []
-    }
-
-    static func isEnabled() -> Bool {
-        return Defaults.bool(forKey: .settingsURIEnabled)
     }
 
     // MARK: - Getters (Read Operations)
