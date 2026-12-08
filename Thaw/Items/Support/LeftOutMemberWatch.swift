@@ -183,9 +183,10 @@ enum LeftOutMemberWatch {
                     await manager?.cacheItemsRegardless()
                 },
                 restore: { members in
+                    guard let manager else { return }
                     diagLog.notice("\(members.sorted().joined(separator: ", ")) showed up after a visible pass placed the rest without them; restoring the recorded order")
-                    manager?.missingRepublishMemo.noteRestoreAsked(for: members)
-                    manager?.scheduleArrivalOrderRestore()
+                    manager.missingRepublishMemo.noteRestoreAsked(for: members)
+                    manager.scheduleArrivalOrderRestore()
                 }
             )
         }
