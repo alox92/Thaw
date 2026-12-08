@@ -33,6 +33,18 @@ Thaw Debug has its own bundle identifier (`com.stonerl.Thaw.debug`), so it runs 
 
 `./scripts/devrun.sh --app punkto` builds Punkto instead and installs it as `/Applications/Punkto Debug.app` (`org.thaw.punkto.debug`). Like Thaw Debug, it stops a running copy and launches the new one, and it changes your real menu bar, so an agent asks before running it, as the [agent workflow](../AGENTS.md#build-and-run) says for Thaw.
 
+### Punkto's order engine
+
+Punkto can run [PunktoEngine](../packages/PunktoEngine/VENDORED.md), a trimmed copy of Thaw's order engine. It is behind the hidden `UseOrderEngine` defaults key, which is off unless set and has no switch in Punkto. To turn it on in Punkto Debug:
+
+```sh
+defaults write org.thaw.punkto.debug UseOrderEngine -bool true
+```
+
+Punkto reads the key when it starts, so quit and reopen it. A released Punkto uses `org.thaw.punkto`. Copy Details in Punkto's About window says whether the engine is on.
+
+With the key on, Punkto adds the Hidden divider the engine needs. The engine places items around a reveal as Thaw does, and applies the order set in the panel. With the key off, `PunktoOrder` and `PunktoOrderKeeper` copy the system's order table before hiding and write it back after. Both are to be removed once the engine replaces them.
+
 ## Xcode previews
 
 Open `Thaw.xcodeproj`, select the Thaw scheme with the Debug configuration, and open a file containing `#Preview`. Show Xcode's Canvas and resume the preview. Use the canvas appearance controls to check both light and dark mode. A preview builds the view without installing or launching Thaw Debug through `devrun.sh`.
